@@ -94,9 +94,15 @@ public static class Themes {
 		foreach (FileSystemWatcher watcher in watchers) watcher.Dispose();
 		watchers.Clear();
 
+		List<string> themes = [.. Directory.GetDirectories($"assets/themes/").Where(p => File.Exists(Path.Combine(p, "theme.cfg"))).Select(p => Path.GetFileNameWithoutExtension(p)).Where(p => p != "WFTRTOS")];
+
 		activeThemes = value.Split(',');
 		foreach (string theme in activeThemes) {
 			string trimmed = theme.Trim();
+			if (trimmed == "RANDOM_DAY") {
+				Random random = new Random(DateTime.Now.Date.GetHashCode());
+				trimmed = themes[random.Next() % themes.Count];
+			}
 			Load(trimmed);
 			WatchTheme(trimmed);
 		}
