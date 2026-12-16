@@ -18,11 +18,13 @@ public class ResizeChange : Change {
 		DropletWindow.LoadedRoom.width = this.newSize.x;
 		DropletWindow.LoadedRoom.height = this.newSize.y;
 		DropletWindow.LoadedRoom.geometry = this.newGeo;
+		DropletWindow.LoadedRoom.visuals.Refresh(true, true);
 	}
 
 	public override void Undo() {
 		DropletWindow.LoadedRoom.width = this.oldSize.x;
 		DropletWindow.LoadedRoom.height = this.oldSize.y;
 		DropletWindow.LoadedRoom.geometry = this.oldGeo;
+		DropletWindow.LoadedRoom.visuals.Refresh(true, true);
 	}
 }

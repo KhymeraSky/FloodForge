@@ -535,6 +535,8 @@ public static partial class DropletWindow {
 				LoadedRoom.geometry[i] = (bx < 0 || by < 0 || bx >= backupWidth || by >= backupHeight) ? 0 : backupGeometry![bx * backupHeight + by];
 			}
 		}
+
+		LoadedRoom.visuals.Refresh(true, true);
 	}
 
 	private static void ExitDroplet() {

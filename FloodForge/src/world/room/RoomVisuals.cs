@@ -109,13 +109,13 @@ public class RoomVisuals {
 		}
 	}
 
-	public void Refresh() {
-		if (this.terrainNeedsRefresh) {
+	public void Refresh(bool forceTerrainRefresh = false, bool forceWaterRefresh = false) {
+		if (this.terrainNeedsRefresh || forceTerrainRefresh) {
 			this.RefreshTerrain();
 			this.terrainNeedsRefresh = false;
 		}
 
-		if (this.waterNeedsRefresh) {
+		if (this.waterNeedsRefresh || forceWaterRefresh) {
 			this.RefreshWater();
 			this.waterNeedsRefresh = false;
 		}
