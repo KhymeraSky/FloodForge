@@ -339,8 +339,9 @@ public static partial class DropletWindow {
 
 		Immediate.Color(new Color(0.4f, 0.4f, 1.0f, 0.25f));
 		Immediate.Begin(Immediate.PrimitiveType.QUADS);
+		Vector2i offset = selectionState == SelectionState.InMoveMode ? currentDragged : Vector2i.Zero;
 		foreach (Vector2i tile in selectedTiles) {
-			Vector2i pos = tile + currentDragged;
+			Vector2i pos = tile + offset;
 
 			float x0 = roomRect.x0 + pos.x;
 			float y0 = roomRect.y1 - pos.y;
