@@ -69,10 +69,7 @@ public static class Mods {
 				}
 
 				if (PathUtil.TryGetFile(creaturesPath, "worms.txt", out file)) {
-					foreach (string wormType in File.ReadAllText(file).Split("\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) {
-						garbageWormTypes.Add(wormType);
-						creatureExportNames.Add(wormType.ToLowerInvariant(), wormType);
-					}
+					File.ReadAllText(file).Split("\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ForEach(garbageWormTypes.Add);
 				}
 
 				if (PathUtil.TryGetFile(creaturesPath, "parse.txt", out file)) {
