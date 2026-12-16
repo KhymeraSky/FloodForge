@@ -1014,14 +1014,11 @@ public static class WorldWindow {
 			}
 		}
 
-		if (VisibleCreatures && Input.JustPressed(Keybind.ChangeCreatures)) {
-			if (denRoom != null) {
-				if (denRoom is OffscreenRoom offscreenRoom) {
-					PopupManager.Add(new DenPopup(offscreenRoom.GetDen()));
-				}
-				else
-					PopupManager.Add(new DenPopup(denRoom.GetDen01(hoveredDen))); // make this work with offscreenRoom
-			}
+		if (Input.JustPressed(Keybind.ChangeCreatures)) {
+			if (VisibleCreatures && denRoom != null)
+				PopupManager.Add(new DenPopup(denRoom.GetDen01(hoveredDen)).Translate(Mouse.Pos, false));
+			else if (HoveringRoom != null)
+				PopupManager.Add(new EditCreaturesPopup(HoveringRoom).Translate(Mouse.Pos, false));
 		}
 
 		if (Input.JustPressed(Keybind.ChangeAttractiveness)) {
@@ -1624,16 +1621,8 @@ public static class WorldWindow {
 				debugText.Add($"exportPath: {(region.exportFolderPath.IsNullOrEmpty() ? "EMPTY" : UI.font.CropText(PathUtil.Parent(region.exportFolderPath), 30, 1, out _, true))}");
 			}
 
-			if (VisibleCreatures) {
-				if (denRoom != null) {
-					if (denRoom is OffscreenRoom offscreenRoom) {
-						DebugDen(offscreenRoom.GetDen(), offscreenRoom, ref debugText);
-					}
-					else {
-						DebugDen(denRoom.GetDen01(hoveredDen), denRoom, ref debugText);
-					}
-				}
-			}
+			if (VisibleCreatures && denRoom != null)
+				DebugDen(denRoom.GetDen01(hoveredDen), denRoom, ref debugText);
 			EncounteredErrorOnLastDebug = false;
 		}
 		catch (Exception e) {

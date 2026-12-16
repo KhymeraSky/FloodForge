@@ -239,7 +239,7 @@ public class Room : MapDraggable {
 		return this.dens.IndexOf(den) + this.roomExitCount;
 	}
 
-	public Den GetDen01(int id) {
+	public virtual Den GetDen01(int id) {
 		if (id < 0 || id >= this.dens.Count) {
 			throw new Exception($"Invalid Den {id} for {this.name}");
 		}

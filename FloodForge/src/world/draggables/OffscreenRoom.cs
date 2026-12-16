@@ -17,6 +17,8 @@ public class OffscreenRoom : Room {
 		return this.dens[0];
 	}
 
+	public override Den GetDen01(int id) => this.GetDen();
+
 	protected override void GenerateWaterMesh() {
 	}
 
