@@ -7,3 +7,6 @@ HunterBubble
 MarmaladeLizard
 BigZapperfly
 SmallZapperfly
+Wrayk
+RoachNymph
+BristleBeast
