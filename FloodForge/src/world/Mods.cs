@@ -16,6 +16,7 @@ public static class Mods {
 	private static readonly Dictionary<string, string> creatureParseMap = [];
 	private static readonly Dictionary<string, string> creatureExportNames = [];
 	public static readonly List<string> creatures = [ "CLEAR" ];
+	public static readonly List<string> garbageWormTypes = [];
 
 	private static readonly Dictionary<string, string> tagExportNames = [];
 	private static readonly Dictionary<string, Texture> tagTextures = [];
@@ -65,6 +66,13 @@ public static class Mods {
 
 				if (PathUtil.TryGetFile(creaturesPath, "order.txt", out string? file)) {
 					creatures.AddRange(File.ReadAllText(file).Split("\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(x => x.ToLowerInvariant()));
+				}
+
+				if (PathUtil.TryGetFile(creaturesPath, "worms.txt", out file)) {
+					foreach (string wormType in File.ReadAllText(file).Split("\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) {
+						garbageWormTypes.Add(wormType);
+						creatureExportNames.Add(wormType.ToLowerInvariant(), wormType);
+					}
 				}
 
 				if (PathUtil.TryGetFile(creaturesPath, "parse.txt", out file)) {

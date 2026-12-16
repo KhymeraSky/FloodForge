@@ -1088,7 +1088,7 @@ public static class WorldExporter {
 				continue;
 			if (room.garbageWormDens.Count == 0)
 				continue;
-			
+
 			if (firstGarbageWorm)
 				finalWorldFile.Add("");
 			firstGarbageWorm = false;

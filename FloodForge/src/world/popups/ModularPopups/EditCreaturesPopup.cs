@@ -20,38 +20,23 @@ public class EditCreaturesPopup : ModularPopup {
 		this.denListContainer = new VerticalElement([]);
 		this.AddToQueue(this.denListContainer);
 		if (this.relevantRoom.hasGarbageWormHoles) {
-			// REVIEW - add support for having multiple dens? I suppose that would be useful for timeline things?
-			GarbageWormDen? den = this.relevantRoom.garbageWormDens.FirstOrDefault();
-			LabelContainer garbageWormCounter = new LabelContainer($"{(den == null ? "no den" : den.count)}", Font.Align.MiddleCenter);
-			this.AddToQueue(new HorizontalElement([
-				("", new LabelContainer($"Garbage Worms", Font.Align.MiddleLeft)),
-				("", new HorizontalElement([
-					("", new TextureButtonContainer("Minus", UI.uiAtlas.UV("Minus"), () => {
-							if (den != null)
-								WorldWindow.worldHistory.Apply(new VariableChange<int>(den.count, Math.Max(0, den.count - 1), c => { den.count = c; garbageWormCounter.settingName = $"{den.count}"; }));
-						}).SetContextCheck(_ => den != null && den.count != 0, true)),
-					("", garbageWormCounter),
-					("", new TextureButtonContainer("Plus", UI.uiAtlas.UV("Plus"), () => {
-							if (den != null)
-								WorldWindow.worldHistory.Apply(new VariableChange<int>(den.count, den.count + 1, c => { den.count = c; garbageWormCounter.settingName = $"{den.count}"; }));
-						}).SetContextCheck(_ => den != null, true))
-				], [ 0.05f, 0f, 0.05f ], false))
-			], forceEqualWidth: true));
-			if (den == null) {
-				this.AddToQueue(new ButtonContainer("add Worm den", () => {
-					List<GarbageWormDen> newDenList = [.. this.relevantRoom.garbageWormDens];
-					newDenList.Add(new GarbageWormDen() {
-						count = 0,
-						type = Mods.ParseCreature("garbageworm"),
-						isInvalidGarbageWormDen = false
-					});
-					WorldWindow.worldHistory.Apply(new VariableChange<List<GarbageWormDen>>([.. this.relevantRoom.garbageWormDens], newDenList, l => {
-						this.relevantRoom.garbageWormDens = l;
-						this.RebuildSettings();
-					}));
-				}));
-			}
-			else {
+			foreach (GarbageWormDen den in this.relevantRoom.garbageWormDens) {
+				LabelContainer garbageWormCounter = new LabelContainer($"{den.count}", Font.Align.MiddleCenter);
+				// TODO - allow for selecting a different type of garbage worm
+				this.AddToQueue(new HorizontalElement([
+					("", new LabelContainer(Mods.ExportCreatureName(den.type), Font.Align.MiddleLeft)),
+					("", new HorizontalElement([
+						("", new TextureButtonContainer("Minus", UI.uiAtlas.UV("Minus"), () => {
+								if (den != null)
+									WorldWindow.worldHistory.Apply(new VariableChange<int>(den.count, Math.Max(0, den.count - 1), c => { den.count = c; garbageWormCounter.settingName = $"{den.count}"; }));
+							}).SetContextCheck(_ => den != null && den.count != 0, true)),
+						("", garbageWormCounter),
+						("", new TextureButtonContainer("Plus", UI.uiAtlas.UV("Plus"), () => {
+								if (den != null)
+									WorldWindow.worldHistory.Apply(new VariableChange<int>(den.count, den.count + 1, c => { den.count = c; garbageWormCounter.settingName = $"{den.count}"; }));
+							}).SetContextCheck(_ => den != null, true))
+					], [ 0.05f, 0f, 0.05f ], false))
+				], forceEqualWidth: true));
 				if (den.isInvalidGarbageWormDen) {
 					this.AddToQueue(new ButtonContainer("fix Worm den", () => {
 						WorldWindow.worldHistory.Apply(new VariableChange<bool>(true, false, b => {
@@ -69,6 +54,18 @@ public class EditCreaturesPopup : ModularPopup {
 					}));
 				}));
 			}
+			this.AddToQueue(new ButtonContainer("add Worm den", () => {
+				List<GarbageWormDen> newDenList = [.. this.relevantRoom.garbageWormDens];
+				newDenList.Add(new GarbageWormDen() {
+					count = 0,
+					type = Mods.ParseCreature("garbageworm"),
+					isInvalidGarbageWormDen = false
+				});
+				WorldWindow.worldHistory.Apply(new VariableChange<List<GarbageWormDen>>([.. this.relevantRoom.garbageWormDens], newDenList, l => {
+					this.relevantRoom.garbageWormDens = l;
+					this.RebuildSettings();
+				}));
+			}));
 		}
 		this.AddQueuedSettings(true);
 		this.UpdateDenList();
@@ -89,6 +86,8 @@ public class EditCreaturesPopup : ModularPopup {
 			this.denListContainer.AddSetting($"{denIndex}", new HorizontalElement([ ("", new ButtonContainer($"den {denIndex}", () => { PopupManager.Add(new DenPopup(den)); })), ("", denImages) ], null, true, true));
 			denIndex++;
 		}
+		if (this.relevantRoom.dens.Count == 0)
+			this.denListContainer.AddSetting("", new LabelContainer("No creature dens found"));
 		this.RecalculateBounds(true, true);
 	}
 }
