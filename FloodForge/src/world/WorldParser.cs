@@ -550,10 +550,10 @@ public static class WorldParser {
 			}
 
 			bool addGarbageWormAnyway = false;
-			if (parsedCreature.Equals("GarbageWorm", StringComparison.InvariantCultureIgnoreCase)) {
+			if (Mods.garbageWormTypes.Contains(parsedCreature)) {
 				if (!room.hasGarbageWormHoles || (!room.HasDen(denId))) {
 					if (room.hasGarbageWormHoles) {
-						Logger.Warn($"Invalid garbage worm detected within {room.name}!\nCreature: {parsedCreature}; expected {room.GarbageWormHoleIndex}, got {denId}\n > {creatureInDen}");
+						Logger.Warn($"Invalid garbage worm detected within {room.name}!\nCreature: {parsedCreature}; expected {room.GarbageWormHoleIndex}, got {denId}\n> {creatureInDen}");
 						WorldWindow.invalidCreatures.Add($"{room.name}: {creatureInDen} - invalid garbage worm index");
 						addGarbageWormAnyway = true;
 					}
