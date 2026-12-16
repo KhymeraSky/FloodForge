@@ -74,12 +74,15 @@ public class EditCreaturesPopup : ModularPopup {
 		// IDEA - add timeline icon to lineages?
 		foreach (Den den in this.relevantRoom.dens) {
 			HorizontalElement denImages = new HorizontalElement([], null, false, true);
-			foreach (DenLineage lineage in den.creatures) {
-				// IDEA - add lineage creatures behind first creature?
-				denImages.AddSetting("", new ImageContainer(Mods.GetCreatureTexture(lineage.type)));
-			}
-			if (den.creatures.Count == 0) {
+			bool isFunctionallyEmpty = den.creatures.Count == 1 && den.creatures[0].type == "" && den.creatures[0].lineageTo == null;
+			if (den.creatures.Count == 0 || isFunctionallyEmpty) {
 				denImages.AddSetting("", new LabelContainer("EMPTY", align: Font.Align.MiddleCenter));
+			}
+			else {
+				foreach (DenLineage lineage in den.creatures) {
+					// IDEA - add lineage creatures behind first creature?
+					denImages.AddSetting("", new ImageContainer(Mods.GetCreatureTexture(lineage.type)));
+				}
 			}
 			this.denListContainer.AddSetting($"{denIndex}", new HorizontalElement([ ("", new ButtonContainer($"den {denIndex}", () => { PopupManager.Add(new DenPopup(den)); })), ("", denImages) ], null, true, true));
 			denIndex++;
