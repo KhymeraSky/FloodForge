@@ -24,7 +24,7 @@ public class EditCreaturesPopup : ModularPopup {
 				LabelContainer garbageWormCounter = new LabelContainer($"{den.count}", Font.Align.MiddleCenter);
 				// TODO - allow for selecting a different type of garbage worm
 				this.AddToQueue(new HorizontalElement([
-					("", new LabelContainer(Mods.ExportCreatureName(den.type), Font.Align.MiddleLeft)),
+					("", new ButtonContainer(Mods.ExportCreatureName(den.type), () => PopupManager.Add(new EditWormPopup(den, this)).Title("Choose GarbageWorm type"))),
 					("", new HorizontalElement([
 						("", new TextureButtonContainer("Minus", UI.uiAtlas.UV("Minus"), () => {
 							WorldWindow.worldHistory.Apply(new VariableChange<int>(den.count, Math.Max(0, den.count - 1), c => { den.count = c; garbageWormCounter.settingName = $"{den.count}"; }));
