@@ -351,6 +351,8 @@ public static partial class DropletWindow {
 			DrawGrid();
 		}
 
+		LoadedRoom.DrawName(Vector2.Zero);
+
 		Immediate.Color(Themes.RoomBorder);
 		UI.StrokeRect(roomRect);
 		if (showResize) {
