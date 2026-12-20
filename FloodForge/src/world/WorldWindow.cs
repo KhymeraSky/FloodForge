@@ -2273,11 +2273,10 @@ public static class WorldWindow {
 						MoveUpdate();
 					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
 
-					new Button("Connect: Path", button => {
-						changeConnectBehaviour = !changeConnectBehaviour;
-						button.Text = changeConnectBehaviour ? "Connect: Path" : "Connect: Default";
+					new ToggleButton("Connect: <Path|Default>", () => changeConnectBehaviour, s => {
+						changeConnectBehaviour = s;
 						MoveUpdate();
-					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					}, _ => WorldWindow.ValidRegionLoaded),
 				]),
 
 				new Dropdown("Help", [
