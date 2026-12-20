@@ -210,12 +210,12 @@ public abstract class ConnectionVisual {
 
 	public bool Hovered {
 		get {
-			if (!this.AABB.Inside(WorldWindow.worldMouse))
+			if (!this.AABB.Inside(Camera.worldMouse))
 				return false;
 
 			float lineDist = WorldWindow.SelectorScale / 4f;
 			
-			Vector2 localMouse = WorldWindow.worldMouse - this.bezierOriginOffset;
+			Vector2 localMouse = Camera.worldMouse - this.bezierOriginOffset;
 			Vector2 lastPoint = this.BezierPoints[0];
 			foreach (Vector2 point in this.BezierPoints) {
 				if (MathUtil.LineDistance(localMouse, lastPoint, point) < lineDist)
@@ -253,7 +253,7 @@ public abstract class ConnectionVisual {
 
 	public virtual void Draw() {
 		this.CheckRecalculateBezier();
-		if (WorldWindow.CullTest(this.fittedAABB)) {
+		if (Camera.CullTest(this.fittedAABB)) {
 			bool aVisible = this.AVisible;
 			bool bVisible = this.BVisible;
 			if (!aVisible && !bVisible || Settings.ConnectionOpacity < 0.01f)
@@ -266,8 +266,8 @@ public abstract class ConnectionVisual {
 			Program.gl.Enable(EnableCap.Blend);
 			(Color connectionColorA, Color connectionColorB) = this.GetColorInformation(fadeMiddle, aVisible, bVisible, hovered);
 
-			Vector2 matrixPos = WorldWindow.cameraOffset - this.bezierOriginOffset;
-			Vector2 matrixScale = WorldWindow.cameraScale * Main.screenBounds;
+			Vector2 matrixPos = Camera.Offset - this.bezierOriginOffset;
+			Vector2 matrixScale = Camera.Scale * Main.screenBounds;
 
 			if (this.connectionRenderable != null)
 				DrawConnectionMesh(this.connectionRenderable, matrixPos, matrixScale, Vector2.Zero, connectionColorA, connectionColorB, WorldWindow.SelectorScale * 0.01515f * this.SizeMultiplier, fadeMiddle);

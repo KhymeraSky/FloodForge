@@ -559,7 +559,7 @@ public static partial class DropletWindow {
 	private static void UpdateSelectionTool(bool preventMouseInteraction) {
 		if (selectionButtonPopup != null) {
 			Vector2i topLeft = GetSelectionTopLeft() + (selectionState == SelectionState.InMoveMode ? currentDragged : Vector2i.Zero);
-			selectionButtonPopup.SetPosition((new Vector2(topLeft.x, -topLeft.y) - cameraOffset) / cameraScale);
+			selectionButtonPopup.SetPosition((new Vector2(topLeft.x, -topLeft.y) - Camera.Offset) / Camera.Scale);
 		}
 
 		if (!preventMouseInteraction) {

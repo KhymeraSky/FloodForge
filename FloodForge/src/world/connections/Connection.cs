@@ -88,7 +88,7 @@ public class Connection : ConnectionVisual{
 			return;
 		}
 		base.Draw();
-		if (WorldWindow.CullTest(this.fittedAABB)) {
+		if (Camera.CullTest(this.fittedAABB)) {
 			if (!this.AVisible || !this.BVisible || !this.ConnectionVisible)
 				return;
 			this.DrawTimelineIcons();

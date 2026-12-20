@@ -19,8 +19,8 @@ public static partial class DropletWindow {
 		DrawTerrain();
 
 		Node? hoveringNode = null;
-		Vector2 nodeMouse = new Vector2(transformedMouse.x, transformedMouse.y + roomRect.Height) * 20f;
-		float mouseDistance = 0.3f * cameraScale;
+		Vector2 nodeMouse = new Vector2(Camera.worldMouse.x, Camera.worldMouse.y + roomRect.Height) * 20f;
+		float mouseDistance = 0.3f * Camera.Scale;
 		foreach (DevObject devObject in LoadedRoom.data.objects) {
 			if (!devObject.ShowInDroplet) continue;
 
@@ -39,9 +39,9 @@ public static partial class DropletWindow {
 				}
 
 				Vector2 nodeRenderPos = new Vector2(roomRect.x0 + nodePos.x / 20f, roomRect.y0 + nodePos.y / 20f);
-				UI.FillCircle(nodeRenderPos.x, nodeRenderPos.y, 0.01f * cameraScale, 8);
+				UI.FillCircle(nodeRenderPos.x, nodeRenderPos.y, 0.01f * Camera.Scale, 8);
 				Immediate.Color(Color.Black);
-				UI.StrokeCircle(nodeRenderPos.x, nodeRenderPos.y, 0.01f * cameraScale, 8);
+				UI.StrokeCircle(nodeRenderPos.x, nodeRenderPos.y, 0.01f * Camera.Scale, 8);
 			}
 		}
 

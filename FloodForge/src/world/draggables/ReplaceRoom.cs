@@ -63,7 +63,7 @@ public class ReplaceRoom : MapDraggable {
 
 		this.DrawReplaceRoomShortcuts(renderedPosition);
 
-		Vector2 localMouse = WorldWindow.worldMouse - renderedPosition;
+		Vector2 localMouse = Camera.worldMouse - renderedPosition;
 		bool hovered = localMouse.x >= 0f && localMouse.y <= 0f && localMouse.x <= this.size.x && localMouse.y >= -this.size.y;
 		Color outlineColor = hovered ? Themes.RoomBorderHighlight : Themes.RoomBorder;
 		if (this.replacingRoom.fileModified)

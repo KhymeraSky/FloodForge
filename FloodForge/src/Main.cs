@@ -162,6 +162,9 @@ public static class Main {
 		Immediate.Color(Themes.Background);
 		UI.FillRect(-screenBounds.x, -screenBounds.y, screenBounds.x, screenBounds.y);
 
+		if (!Camera.HasSwitched)
+			Camera.SwitchToRelative();
+		Camera.InitDraw();
 		if (mode == Mode.World) {
 			Profiler.MarkPoint("WorldWindow.Draw", 1);
 			World.WorldWindow.Draw();
@@ -172,6 +175,7 @@ public static class Main {
 			Droplet.DropletWindow.Draw();
 			Profiler.MarkPoint(-1);
 		}
+		Camera.UpdateCamera();
 
 		PopupManager.Draw(); // REVIEW - find a way to draw dropdowns & the menu over the top of popups (see issues with SelectionButtonPopup)
 		Immediate.Flush();

@@ -85,7 +85,7 @@ public class EditReplaceRoomPopup : ModularPopup {
 
 	public override void Draw() {
 		Immediate.Color(Color.Yellow);
-		UI.Line(new(this.bounds.x0, this.bounds.y1), (this.relevantRoom.Position - WorldWindow.cameraOffset) / WorldWindow.cameraScale);
+		UI.Line(new(this.bounds.x0, this.bounds.y1), (this.relevantRoom.Position - Camera.Offset) / Camera.Scale);
 		if (this.isHovered) // TODO - allow replaceRooms to reference these popups so that they can be rebuilt at any time
 			this.RebuildSettings();
 		base.Draw();

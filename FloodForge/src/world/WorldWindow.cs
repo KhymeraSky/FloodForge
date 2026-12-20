@@ -45,18 +45,7 @@ public static class WorldWindow {
 	public static bool ValidRegionLoaded => WorldWindow.region != null && !WorldWindow.region.acronym.IsNullOrEmpty() && !importIncomplete;
 	public static bool importIncomplete = false;
 	public static List<string> invalidCreatures = [];
-	public static Vector2 cameraOffset;
-	private static Vector2 lastNormalCameraOffset = Vector2.Zero;
-	private static bool cameraPanning = false;
-	private static bool cameraPanningBlocked = false;
-	public static Vector2 cameraPanTo = Vector2.Zero;
-	private static Vector2 cameraPanStart = Vector2.Zero;
-	private static Vector2 cameraPanStartMouse = Vector2.Zero;
-	public static float cameraScale = 32f;
-	private static float cameraScaleTo = 32f;
-	private static Rect camBound;
 	public static float SelectorScale { get; private set; } = 1f;
-	public static Vector2 worldMouse;
 
 	public static HashSet<Connection> selectedConnections = [];
 	public static HashSet<WorldDraggable> selectedDraggables = [];
@@ -96,7 +85,6 @@ public static class WorldWindow {
 	public static Vector2? holdingStart = null;
 	public static int holdingType = 0;
 	public static bool continueDrag = false;
-	public static Room? highlightRoom;
 
 	public static Connection? NewConnection;
 	public static FreeConnection? CurrentConnectionVisual;
@@ -134,10 +122,10 @@ public static class WorldWindow {
 	public static int hoveredShortcutEntrance = -1;
 
 	// REVIEW - find a way to make this more flexible - a list of all draggables?
-	public static Room? HoveringRoom => region.rooms.LastOrDefault(r => r.Visible && r.Inside(worldMouse));
-	public static ReferenceImage? HoveringReferenceImage => referenceImages.LastOrDefault(i => i.Inside(worldMouse));
-	public static ReplaceRoom? HoveringReplaceRoom => !VisibleReplaceRooms ? null : replaceRooms.LastOrDefault(r => r.Visible && !r.IsHidden && r.Inside(worldMouse));
-	public static WorldDraggable? HoveringDraggable => (placingRoom && roomPlacementVisualiser.Inside(worldMouse)) ? roomPlacementVisualiser : HoveringReplaceRoom ?? HoveringRoom ?? (WorldDraggable?)HoveringReferenceImage;
+	public static Room? HoveringRoom => region.rooms.LastOrDefault(r => r.Visible && r.Inside(Camera.worldMouse));
+	public static ReferenceImage? HoveringReferenceImage => referenceImages.LastOrDefault(i => i.Inside(Camera.worldMouse));
+	public static ReplaceRoom? HoveringReplaceRoom => !VisibleReplaceRooms ? null : replaceRooms.LastOrDefault(r => r.Visible && !r.IsHidden && r.Inside(Camera.worldMouse));
+	public static WorldDraggable? HoveringDraggable => (placingRoom && roomPlacementVisualiser.Inside(Camera.worldMouse)) ? roomPlacementVisualiser : HoveringReplaceRoom ?? HoveringRoom ?? (WorldDraggable?)HoveringReferenceImage;
 
 	public static Connection? HoveringConnection => region.connections?.LastOrDefault(c => {
 		return c.Selectable && c.Hovered;
@@ -194,75 +182,12 @@ public static class WorldWindow {
 		region = new Region();
 	}
 
-	private static void UpdateCamera() {
-		bool isHoveringPopup = PopupManager.Windows.Any(x => x.InteractBounds().Inside(Mouse.Pos));
-
-		// LATER: Refactor into new UI system with ScrollArea
-		float scrollY = -Mouse.Scroll;
-		if (isHoveringPopup)
-			scrollY = 0f;
-		if (scrollY < -10f)
-			scrollY = -10f;
-		float zoom = MathF.Pow(1.25f, scrollY);
-		if (MathF.Abs(zoom - 1f) > 0.1f)
-			highlightRoom = null;
-		if (float.IsNaN(cameraOffset.x) || float.IsNaN(cameraOffset.y)) {
-			cameraOffset = lastNormalCameraOffset;
-			cameraPanTo = lastNormalCameraOffset;
-			cameraPanStart = lastNormalCameraOffset;
-			cameraPanStartMouse = lastNormalCameraOffset;
-		}
-		else {
-			lastNormalCameraOffset = cameraOffset;
-		}
-		Vector2 previousWorldMouse = Mouse.Pos * cameraScale + cameraOffset;
-		cameraScaleTo *= zoom;
-		cameraScale += (cameraScaleTo - cameraScale) * (1f - MathF.Pow(1f - Settings.CameraZoomSpeed, Program.Delta * 60f));
-		worldMouse = Mouse.Pos * cameraScale + cameraOffset;
-
-		if (highlightRoom == null) {
-			cameraOffset += previousWorldMouse - worldMouse;
-			cameraPanTo += previousWorldMouse - worldMouse;
-		}
-
-		if (Mouse.Middle) {
-			highlightRoom = null;
-			if (!cameraPanningBlocked && !cameraPanning) {
-				if (isHoveringPopup)
-					cameraPanningBlocked = true;
-
-				if (!cameraPanningBlocked) {
-					cameraPanStart = cameraOffset;
-					cameraPanStartMouse = Main.GlobalMouse;
-					cameraPanning = true;
-				}
-			}
-
-			if (cameraPanning && !cameraPanningBlocked) {
-				cameraPanTo = cameraPanStart + cameraScale * (cameraPanStartMouse - Main.GlobalMouse);
-			}
-		}
-		else {
-			cameraPanning = false;
-			cameraPanningBlocked = false;
-		}
-
-		cameraOffset += (cameraPanTo - cameraOffset) * (1f - MathF.Pow(1f - Settings.CameraPanSpeed, Program.Delta * 60f));
-	}
-
-	public static void FocusCameraOn(Room room) {
-		Vector2 focus = room.Position + new Vector2(room.width / 2f, room.height / -2f);
-		cameraPanTo = focus;
-		cameraScaleTo = MathF.Max(room.width, room.height * 1.1f) / 2f + 8f;
-		highlightRoom = room;
-	}
-
 	// REVIEW - optimise distance checks by only checking rooms within a distance from the cursor
 	private static void UpdateHoveredExits() {
 		Room? hoveringRoom = null;
 		uint hoveringConnection = 0;
 		int hoveringShortcutEntrance = -1;
-		float maxSqrDist = MathF.Pow(SelectorScale / (cameraScale / 100), 2);
+		float maxSqrDist = MathF.Pow(SelectorScale / (Camera.Scale / 100), 2);
 		shortcutRoom = null;
 		hoveredRoomExit = -1;
 		hoveredShortcutEntrance = -1;
@@ -275,7 +200,7 @@ public static class WorldWindow {
 				float sqrDist = 0;
 				if (room.roomExitPaths[room.roomExits[(int) i]].endType == Room.RoomPathEndType.shortcutEntrance) {
 					spot = room.GetShortcutEntranceWorldPoint(i); // if the roomPath has a shortcutExit, first check that
-					sqrDist = (worldMouse - spot).SqrLength;
+					sqrDist = (Camera.worldMouse - spot).SqrLength;
 					if (sqrDist < maxSqrDist) {
 						maxSqrDist = sqrDist;
 						hoveringRoom = room;
@@ -284,7 +209,7 @@ public static class WorldWindow {
 					}
 				}
 				spot = room.GetConnectionConnectPoint(i); // then check the roomExit
-				sqrDist = (worldMouse - spot).SqrLength;
+				sqrDist = (Camera.worldMouse - spot).SqrLength;
 				if (sqrDist < maxSqrDist) {
 					maxSqrDist = sqrDist;
 					hoveringRoom = room;
@@ -298,7 +223,7 @@ public static class WorldWindow {
 				(Room.RoomConnection connection, bool matchesWithRoomExitPath) = room.shortcutEntrancePaths[room.allShortcutEntrancePoints[(int) i]];
 				if (!matchesWithRoomExitPath && connection.endType == Room.RoomPathEndType.roomExit) {
 					spot = room.RoomPositionToWorldPosition(connection.path.StartPosition);
-					sqrDist = (worldMouse - spot).SqrLength;
+					sqrDist = (Camera.worldMouse - spot).SqrLength;
 					if (sqrDist < maxSqrDist) {
 						maxSqrDist = sqrDist;
 						hoveringRoom = room;
@@ -316,7 +241,7 @@ public static class WorldWindow {
 				float sqrDist = 0;
 				if (roomReplacing.roomExitPaths[roomReplacing.roomExits[(int) i]].endType == Room.RoomPathEndType.shortcutEntrance) {
 					spot = roomReplacing.GetShortcutEntranceWorldPoint(i, replaceRoom.Position); // if the roomPath has a shortcutExit, first check that
-					sqrDist = (worldMouse - spot).SqrLength;
+					sqrDist = (Camera.worldMouse - spot).SqrLength;
 					if (sqrDist < maxSqrDist) {
 						maxSqrDist = sqrDist;
 						hoveringRoom = roomReplaced;
@@ -325,7 +250,7 @@ public static class WorldWindow {
 					}
 				}
 				spot = roomReplacing.GetConnectionConnectPoint(i, replaceRoom.Position); // then check the roomExit
-				sqrDist = (worldMouse - spot).SqrLength;
+				sqrDist = (Camera.worldMouse - spot).SqrLength;
 				if (sqrDist < maxSqrDist) {
 					maxSqrDist = sqrDist;
 					hoveringRoom = roomReplaced;
@@ -339,7 +264,7 @@ public static class WorldWindow {
 				(Room.RoomConnection connection, bool matchesWithRoomExitPath) = roomReplacing.shortcutEntrancePaths[roomReplacing.allShortcutEntrancePoints[(int) i]];
 				if (!matchesWithRoomExitPath && connection.endType == Room.RoomPathEndType.roomExit) {
 					spot = roomReplacing.RoomPositionToWorldPosition(connection.path.StartPosition, replaceRoom.Position);
-					sqrDist = (worldMouse - spot).SqrLength;
+					sqrDist = (Camera.worldMouse - spot).SqrLength;
 					if (sqrDist < maxSqrDist) {
 						maxSqrDist = sqrDist;
 						hoveringRoom = roomReplaced;
@@ -363,7 +288,7 @@ public static class WorldWindow {
 			Room room = region.rooms[i];
 			if (found || !room.Visible)
 				continue;
-			Vector2 roomMouse = worldMouse - room.Position;
+			Vector2 roomMouse = Camera.worldMouse - room.Position;
 			Vector2 shortcutPosition;
 
 			if (room is OffscreenRoom offscreenRoom) {
@@ -393,7 +318,7 @@ public static class WorldWindow {
 			ReplaceRoom replaceRoom = replaceRooms[i];
 			if (found || !replaceRoom.Visible)
 				continue;
-			Vector2 roomMouse = worldMouse - replaceRoom.Position;
+			Vector2 roomMouse = Camera.worldMouse - replaceRoom.Position;
 			Vector2 shortcutPosition;
 
 			for (int j = 0; j < replaceRoom.replacedRoom.denShortcutEntrances.Count && j < replaceRoom.replacingRoom.denShortcutEntrances.Count; j++) {
@@ -410,8 +335,7 @@ public static class WorldWindow {
 		}
 		if (found)
 			return;
-
-		if (!found) {
+		else {
 			if (HoveringRoom is OffscreenRoom offscreenRoom) {
 				denRoom = offscreenRoom;
 				hoveredDen = 0;
@@ -432,7 +356,7 @@ public static class WorldWindow {
 				if (hoveringRoom.Visible) {
 					CurrentConnectionVisual = new(true, false);
 					ConnectionStart = hoveringRoom.GetConnectionConnectPoint((uint)hoveredRoomExit);
-					ConnectionStartClickPosition = worldMouse;
+					ConnectionStartClickPosition = Camera.worldMouse;
 					ConnectionEnd = ConnectionStart;
 					NewConnection = new Connection(hoveringRoom, (uint)hoveredRoomExit, null!, 0);
 					connectionState = ConnectionState.PendingConnection;
@@ -442,7 +366,7 @@ public static class WorldWindow {
 			}
 			else if (connectionState == ConnectionState.PendingConnection) {
 				if (NewConnection != null) {
-					if (ConnectionStartClickPosition != null && (Vector2.Distance(ConnectionStartClickPosition.Value, worldMouse) > 1f)) {
+					if (ConnectionStartClickPosition != null && (Vector2.Distance(ConnectionStartClickPosition.Value, Camera.worldMouse) > 1f)) {
 						connectionState = ConnectionState.Connection;
 					}
 				}
@@ -477,7 +401,7 @@ public static class WorldWindow {
 					}
 				}
 				else {
-					ConnectionEnd = worldMouse;
+					ConnectionEnd = Camera.worldMouse;
 					NewConnection.roomB = null!;
 					NewConnection.roomBExitID = 0;
 					CurrentConnectionValid = false;
@@ -509,8 +433,6 @@ public static class WorldWindow {
 	private static void UpdateControls() {
 		if (Mouse.Disabled)
 			return;
-
-		bool isOriginal = Settings.OriginalControls;
 		
 		// REVIEW - move settingspopup callbacks into separate class (or just SettingsPopup) so that settings don't take up too much space in other classes
 		// REVIEW UPDATE - the above review is sort of in-progress with modularPopups.
@@ -623,20 +545,20 @@ public static class WorldWindow {
 					}
 					else if (draggable != null && draggable.Selectable) { // if there's a hovering room (WorldDraggable)
 						holdingDraggable = draggable; // start holding said room (WorldDraggable)
-						holdingStart = worldMouse; // set the hold's start point
+						holdingStart = Camera.worldMouse; // set the hold's start point
 						draggablePossibleSelect = draggable; // we might end up wanting to select this room (WorldDraggable)
 						selectingState = SelectingState.PendingDrag; // we are now pending a drag
 					}
 				}
 
 				if (selectingState == SelectingState.None) { // but if there isn't a hovering room
-					bool isPanning = isOriginal && !Input.ModifiersPressed(Input.Modifier.Shift); // if using original control scheme & !shift, pan
+					bool isPanning = Settings.OriginalControls && !Input.ModifiersPressed(Input.Modifier.Shift); // if using original control scheme & !shift, pan
 
 					selectingState = isPanning ? SelectingState.Panning : SelectingState.Selecting; // set state according to isPanning
-					selectionStart = isPanning ? Mouse.Pos : worldMouse;
+					selectionStart = isPanning ? Mouse.Pos : Camera.worldMouse;
 					selectionEnd = selectionStart; // reset selection
 
-					bool isAdditive = (!isOriginal && Input.ModifiersPressed(Input.Modifier.Shift)) || Input.ModifiersPressed(Input.Modifier.Control);
+					bool isAdditive = (!Settings.OriginalControls && Input.ModifiersPressed(Input.Modifier.Shift)) || Input.ModifiersPressed(Input.Modifier.Control);
 					if (!isAdditive && !isPanning) {
 						selectedDraggables.Clear(); // if selecting and not additive, any new selection clears the old one
 						selectedConnections.Clear();
@@ -655,11 +577,11 @@ public static class WorldWindow {
 				}
 
 				if (selectingState == SelectingState.Selecting) // if selecting, update selectionbox end position
-					selectionEnd = worldMouse;
+					selectionEnd = Camera.worldMouse;
 
 				if (selectingState == SelectingState.Panning) { // if panning, move the camera target position
 					selectionEnd = Mouse.Pos;
-					cameraPanTo += (selectionStart - selectionEnd) * cameraScale;
+					Camera.Translate(selectionStart - selectionEnd);
 					selectionStart = selectionEnd;
 				}
 			}
@@ -787,7 +709,7 @@ public static class WorldWindow {
 			return;
 
 		MoveChange change = new MoveChange(); // create new change
-		Vector2 offset = worldMouse - (Vector2) holdingStart; // get movement
+		Vector2 offset = Camera.worldMouse - (Vector2) holdingStart; // get movement
 		if (doGridSnap)
 			offset.Round();
 
@@ -1066,20 +988,13 @@ public static class WorldWindow {
 			}
 			else {
 				if (HoveringDraggable != null && HoveringDraggable is not OffscreenRoom && HoveringDraggable is Room or ReplaceRoom) {
-					Room? roomToLoad = null;
-					Vector2 camRelativePosition = WorldWindow.cameraOffset;
-					if (HoveringDraggable is Room room) {
-						roomToLoad = room;
-					}
-					else if (HoveringDraggable is ReplaceRoom replaceRoom) {
-						roomToLoad = replaceRoom.replacingRoom;
-						camRelativePosition += replaceRoom.replacingRoom.Position - replaceRoom.Position;
-					}
+					Room? roomToLoad = HoveringDraggable is Room room ? room : (HoveringDraggable as ReplaceRoom)?.replacingRoom;
 					if (roomToLoad != null) {
 						if (roomToLoad.data.lockState == RoomLockState.none) {
 							if (roomToLoad.valid) {
 								Main.mode = Main.Mode.Droplet;
-								DropletWindow.LoadRoom(roomToLoad, camRelativePosition);
+								DropletWindow.LoadRoom(roomToLoad);
+								Camera.PrepareSwitchToRelative(HoveringDraggable.Position);
 							}
 							else {
 								PopupManager.Add(new InfoPopup($"Unable to open {roomToLoad.name}\nInvalid room!"));
@@ -1096,7 +1011,7 @@ public static class WorldWindow {
 				else {
 					PopupManager.Add(new CreateRoomPopup());
 					placingRoom = true;
-					roomPlacementVisualiser.Position = worldMouse - ((Vector2)roomPlacementVisualiser.size * 0.5f * Vector2.NegY);
+					roomPlacementVisualiser.Position = Camera.worldMouse - ((Vector2)roomPlacementVisualiser.size * 0.5f * Vector2.NegY);
 				}
 			}
 		}
@@ -1106,11 +1021,10 @@ public static class WorldWindow {
 		if (WorldWindow.region == null)
 			return;
 
-		UpdateCamera();
 		UI.Update();
 
 		float scale = Settings.WorldIconScale;
-		SelectorScale = (scale < 0f) ? MathF.Max(cameraScale / 16f, 1f) : scale;
+		SelectorScale = (scale < 0f) ? MathF.Max(Camera.Scale / 16f, 1f) : scale;
 
 		if (renderRoomsTask == null || renderRoomsTask.IsCompleted) {
 			if (Input.JustPressed(Keybind.Undo)) {
@@ -1136,9 +1050,9 @@ public static class WorldWindow {
 	}
 
 	private static void DrawGrid() {
-		float gridStep = MathF.Max(cameraScale / 16f, 1f);
+		float gridStep = MathF.Max(Camera.Scale / 16f, 1f);
 		gridStep = MathF.Pow(2f, MathF.Ceiling(MathF.Log2(gridStep - 0.01f)));
-		Vector2 offset = (cameraOffset / gridStep).Rounded() * gridStep;
+		Vector2 offset = (Camera.Offset / gridStep).Rounded() * gridStep;
 		Vector2 extraOffset = new Vector2((Main.screenBounds.x - 1f) * gridStep * 16f % gridStep, 0f);
 		Vector2 gridScale = Main.screenBounds * (gridStep * 16f);
 
@@ -1146,20 +1060,20 @@ public static class WorldWindow {
 		Program.gl.Enable(EnableCap.Blend);
 		Immediate.Begin(Immediate.PrimitiveType.LINES);
 		for (float x = -gridScale.x + offset.x; x < gridScale.x + offset.x; x += gridStep) {
-			Immediate.Vertex(x + extraOffset.x, -cameraScale * Main.screenBounds.y + offset.y + extraOffset.y - gridStep);
-			Immediate.Vertex(x + extraOffset.x, cameraScale * Main.screenBounds.y + offset.y + extraOffset.y + gridStep);
+			Immediate.Vertex(x + extraOffset.x, -Camera.Scale * Main.screenBounds.y + offset.y + extraOffset.y - gridStep);
+			Immediate.Vertex(x + extraOffset.x, Camera.Scale * Main.screenBounds.y + offset.y + extraOffset.y + gridStep);
 		}
 		for (float y = -gridScale.y + offset.y; y < gridScale.y + offset.y; y += gridStep) {
-			Immediate.Vertex(-cameraScale * Main.screenBounds.x + offset.x + extraOffset.x - gridStep, y + extraOffset.y);
-			Immediate.Vertex(cameraScale * Main.screenBounds.x + offset.x + extraOffset.x + gridStep, y + extraOffset.y);
+			Immediate.Vertex(-Camera.Scale * Main.screenBounds.x + offset.x + extraOffset.x - gridStep, y + extraOffset.y);
+			Immediate.Vertex(Camera.Scale * Main.screenBounds.x + offset.x + extraOffset.x + gridStep, y + extraOffset.y);
 		}
 		if (VisibleAxisLines) {
 			Immediate.Color(Themes.RoomAir);
 			Immediate.Alpha(0.25f);
-			Immediate.Vertex(cameraOffset.x - Main.screenBounds.x * cameraScale, -(cameraOffset.y * (1 - 1f)) / 2); // this may be another colorpopup situation
-			Immediate.Vertex(cameraOffset.x + Main.screenBounds.x * cameraScale, -(cameraOffset.y * (1 - 1f)) / 2);
-			Immediate.Vertex(-(cameraOffset.x * 0) / 2, cameraOffset.y - Main.screenBounds.y * cameraScale);
-			Immediate.Vertex(-(cameraOffset.x * 0) / 2, cameraOffset.y + Main.screenBounds.y * cameraScale);
+			Immediate.Vertex(Camera.Offset.x - Main.screenBounds.x * Camera.Scale, -(Camera.Offset.y * (1 - 1f)) / 2);
+			Immediate.Vertex(Camera.Offset.x + Main.screenBounds.x * Camera.Scale, -(Camera.Offset.y * (1 - 1f)) / 2);
+			Immediate.Vertex(-(Camera.Offset.x * 0) / 2, Camera.Offset.y - Main.screenBounds.y * Camera.Scale);
+			Immediate.Vertex(-(Camera.Offset.x * 0) / 2, Camera.Offset.y + Main.screenBounds.y * Camera.Scale);
 			Immediate.Alpha(1f);
 		}
 		Immediate.End();
@@ -1187,11 +1101,6 @@ public static class WorldWindow {
 		if (WorldWindow.region == null)
 			return;
 
-		camBound = new Rect(cameraOffset - Main.screenBounds * WorldWindow.cameraScale, cameraOffset + Main.screenBounds * WorldWindow.cameraScale);
-		Profiler.Debug.AddProfilerMessage($"camScale: {WorldWindow.cameraScale}; camPos: x={WorldWindow.cameraOffset.x},y={WorldWindow.cameraOffset.y};");
-
-		Immediate.LoadIdentity();
-		Immediate.Ortho(cameraOffset.x, cameraOffset.y, cameraScale * Main.screenBounds.x, cameraScale * Main.screenBounds.y);
 		foreach (ReferenceImage image in referenceImages)
 			if(image.drawUnderGrid) image.Draw();
 		DrawGrid();
@@ -1229,8 +1138,8 @@ public static class WorldWindow {
 
 			Profiler.MarkPoint("rooms", 1, true);
 
-			bool canonCull = WorldWindow.CullTest(new Rect(room.CanonPosition.x, room.CanonPosition.y - room.height, room.CanonPosition.x + room.width, room.CanonPosition.y));
-			bool devCull = WorldWindow.CullTest(new Rect(room.DevPosition.x, room.DevPosition.y - room.height, room.DevPosition.x + room.width, room.DevPosition.y));
+			bool canonCull = Camera.CullTest(room.CanonPosition.x, room.CanonPosition.y - room.height, room.CanonPosition.x + room.width, room.CanonPosition.y);
+			bool devCull = Camera.CullTest(room.DevPosition.x, room.DevPosition.y - room.height, room.DevPosition.x + room.width, room.DevPosition.y);
 			(bool typeCull, bool nonTypeCull) = PositionType == RoomPosition.Dev ? (devCull, canonCull) : (canonCull, devCull);
 			if (!room.data.merge) {
 				if (PositionType == RoomPosition.Both) {
@@ -1256,10 +1165,10 @@ public static class WorldWindow {
 			if (selectedDraggables.Contains(room)) {
 				Immediate.Color(Themes.SelectionBorder);
 				if (PositionType == RoomPosition.Dev || PositionType == RoomPosition.Both) {
-					UI.StrokeRect(Rect.FromSize(room.DevPosition.x, room.DevPosition.y, room.width, -room.height), cameraScale / 4f);
+					UI.StrokeRect(Rect.FromSize(room.DevPosition.x, room.DevPosition.y, room.width, -room.height), Camera.Scale / 4f);
 				}
 				if (PositionType == RoomPosition.Canon || PositionType == RoomPosition.Both) {
-					UI.StrokeRect(Rect.FromSize(room.CanonPosition.x, room.CanonPosition.y, room.width, -room.height), cameraScale / 4f);
+					UI.StrokeRect(Rect.FromSize(room.CanonPosition.x, room.CanonPosition.y, room.width, -room.height), Camera.Scale / 4f);
 				}
 			}
 			Profiler.MarkPoint("rooms", 0, true);
@@ -1272,8 +1181,8 @@ public static class WorldWindow {
 				if (!VisibleLayers[replaceRoom.replacedRoom.data.layer] || !VisibleTimeline.OverlapsWith(replaceRoom.condition.timeline) || replaceRoom.IsHidden)
 					continue;
 
-				bool canonCull = WorldWindow.CullTest(new Rect(replaceRoom.CanonPosition.x, replaceRoom.CanonPosition.y - replaceRoom.replacingRoom.height, replaceRoom.CanonPosition.x + replaceRoom.replacingRoom.width, replaceRoom.CanonPosition.y));
-				bool devCull = WorldWindow.CullTest(new Rect(replaceRoom.DevPosition.x, replaceRoom.DevPosition.y - replaceRoom.replacingRoom.height, replaceRoom.DevPosition.x + replaceRoom.replacingRoom.width, replaceRoom.DevPosition.y));
+				bool canonCull = Camera.CullTest(replaceRoom.CanonPosition.x, replaceRoom.CanonPosition.y - replaceRoom.replacingRoom.height, replaceRoom.CanonPosition.x + replaceRoom.replacingRoom.width, replaceRoom.CanonPosition.y);
+				bool devCull = Camera.CullTest(replaceRoom.DevPosition.x, replaceRoom.DevPosition.y - replaceRoom.replacingRoom.height, replaceRoom.DevPosition.x + replaceRoom.replacingRoom.width, replaceRoom.DevPosition.y);
 				(bool typeCull, bool nonTypeCull) = PositionType == RoomPosition.Dev ? (devCull, canonCull) : (canonCull, devCull);
 				if (PositionType == RoomPosition.Both) {
 					if (canonCull) replaceRoom.Draw(RoomPosition.Canon, true);
@@ -1289,10 +1198,10 @@ public static class WorldWindow {
 				if (selectedDraggables.Contains(replaceRoom)) {
 					Immediate.Color(Themes.SelectionBorder);
 					if (PositionType == RoomPosition.Dev || PositionType == RoomPosition.Both) {
-						UI.StrokeRect(Rect.FromSize(replaceRoom.DevPosition.x, replaceRoom.DevPosition.y, replaceRoom.replacingRoom.width, -replaceRoom.replacingRoom.height), cameraScale / 4f);
+						UI.StrokeRect(Rect.FromSize(replaceRoom.DevPosition.x, replaceRoom.DevPosition.y, replaceRoom.replacingRoom.width, -replaceRoom.replacingRoom.height), Camera.Scale / 4f);
 					}
 					if (PositionType == RoomPosition.Canon || PositionType == RoomPosition.Both) {
-						UI.StrokeRect(Rect.FromSize(replaceRoom.CanonPosition.x, replaceRoom.CanonPosition.y, replaceRoom.replacingRoom.width, -replaceRoom.replacingRoom.height), cameraScale / 4f);
+						UI.StrokeRect(Rect.FromSize(replaceRoom.CanonPosition.x, replaceRoom.CanonPosition.y, replaceRoom.replacingRoom.width, -replaceRoom.replacingRoom.height), Camera.Scale / 4f);
 					}
 				}
 			}
@@ -1379,7 +1288,7 @@ public static class WorldWindow {
 			UI.FillRect(selectionStart.x, selectionStart.y, selectionEnd.x, selectionEnd.y);
 			Program.gl.Disable(EnableCap.Blend);
 			Immediate.Color(Themes.SelectionBorder);
-			UI.StrokeRect(selectionStart.x, selectionStart.y, selectionEnd.x, selectionEnd.y, cameraScale / 4f);
+			UI.StrokeRect(selectionStart.x, selectionStart.y, selectionEnd.x, selectionEnd.y, Camera.Scale / 4f);
 		}
 	}
 
@@ -1721,8 +1630,8 @@ public static class WorldWindow {
 		bool initial = Settings.WarnMissingImages;
 		Settings.WarnMissingImages.value = false;
 		Room room = new Room(fromFilePath, toRoom) {
-			CanonPosition = WorldWindow.cameraOffset,
-			DevPosition = WorldWindow.cameraOffset
+			CanonPosition = Camera.Offset,
+			DevPosition = Camera.Offset
 		};
 		Settings.WarnMissingImages.value = initial;
 		Room? roomToDelete = null;
@@ -1766,7 +1675,7 @@ public static class WorldWindow {
 		Room room = WorldWindow.replaceReferenceRooms.FirstOrDefault(x => x.name == name) ?? new Room(path, name, importFromOutside);
 		if (tag.Length > 0)
 			room.data.tags = [tag];
-		room.CanonPosition = room.DevPosition = WorldWindow.cameraOffset;
+		room.CanonPosition = room.DevPosition = Camera.Offset;
 		change.AddRoom(room);
 		worldHistory.Apply(change);
 		return room;
@@ -1778,10 +1687,6 @@ public static class WorldWindow {
 		foreach (Room room in region.rooms) {
 			room.MoveUpdate();
 		}
-	}
-
-	public static bool CullTest(Rect bounds) {
-		return bounds.x0 < camBound.x1 && bounds.x1 > camBound.x0 && bounds.y0 < camBound.y1 && bounds.y1 > camBound.y0;
 	}
 
 	public static Room[] HandleRoomFilesSelected(string[] paths) {
@@ -2170,7 +2075,7 @@ public static class WorldWindow {
 					new Button("Add Reference", button => {
 						PopupManager.Add(new FilesystemPopup((pathstring) => {
 							if(pathstring.Length != 0) {
-								ReferenceImage newImage = new ReferenceImage(pathstring.First()) { Position = cameraOffset };
+								ReferenceImage newImage = new ReferenceImage(pathstring.First()) { Position = Camera.Offset };
 								referenceImages.Add(newImage);
 								selectedDraggables.Add(newImage);
 							}
@@ -2289,17 +2194,7 @@ public static class WorldWindow {
 					new Button("Splash", button => {
 						PopupManager.Add(new SplashArtPopup(false));
 					}),
-					new Button("Reset Camera", button => {
-						cameraOffset = Vector2.Zero;
-						lastNormalCameraOffset = Vector2.Zero;
-						cameraPanning = false;
-						cameraPanningBlocked = false;
-						cameraPanTo = Vector2.Zero;
-						cameraPanStart = Vector2.Zero;
-						cameraPanStartMouse = Vector2.Zero;
-						cameraScale = 32f;
-						cameraScaleTo = 32f;
-					})
+					new Button("Reset Camera", button => Camera.Reset())
 				]),
 
 				new Divider(),

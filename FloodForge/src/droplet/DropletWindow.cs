@@ -32,7 +32,6 @@ public static partial class DropletWindow {
 	public const float sideBarWidth = 0.41f;
 	public const float topBarHeight = 0.12f;
 
-	private static Vector2 transformedMouse;
 	private static Rect roomRect;
 	private static Vector2i mouseTile;
 	private static Vector2i lastMouseTile;
@@ -48,76 +47,12 @@ public static partial class DropletWindow {
 	private static int backupHeight;
 	private static RoomData.Camera[] backupCameras = [];
 	private static List<DevObject> backupObjects = [];
-
-	private static Vector2 cameraOffset;
-	private static Vector2 lastNormalCameraOffset = Vector2.Zero;
-	private static float cameraScale = 40f;
-	private static float targetCameraScale = 40f;
-	private static bool cameraPanning = false;
-	private static bool cameraPanningBlocked = false;
-	private static Vector2 cameraPanStartMouse;
-	private static Vector2 cameraPanStart;
-	private static Vector2 targetCameraPan;
-
 	private static Change? lastSavedChange;
 
 	private static string hoverText = "";
 
 	public static void Initialize() {
 		GeometryTexture = Texture.Load(Themes.GetPath("geometry.png"));
-	}
-
-	// REVIEW - add a separate class containing camera data & controls, so that camera controls are unified?
-	private static void UpdateCamera() {
-		bool isHoveringPopup = PopupManager.Windows.Any(x => x.InteractBounds().Inside(Mouse.Pos) && x is not SelectionButtonPopup);
-
-		float scrollY = -Mouse.Scroll;
-		if (isHoveringPopup)
-			scrollY = 0f;
-		float zoom = MathF.Pow(1.25f, scrollY);
-
-		if (float.IsNaN(cameraOffset.x) || float.IsNaN(cameraOffset.y)) {
-			cameraOffset = lastNormalCameraOffset;
-			targetCameraPan = lastNormalCameraOffset;
-			cameraPanStart = lastNormalCameraOffset;
-			cameraPanStartMouse = lastNormalCameraOffset;
-		}
-		else {
-			lastNormalCameraOffset = cameraOffset;
-		}
-		Vector2 previousWorldMouse = Mouse.Pos * cameraScale + cameraOffset;
-		targetCameraScale *= zoom;
-		if(!Input.ModifiersPressed(Input.Modifier.Alt))
-			targetCameraScale = Mathf.Clamp(targetCameraScale, 2.5f, 1f * MathF.Max(LoadedRoom.width, LoadedRoom.height));
-		cameraScale += (targetCameraScale - cameraScale) * (1f - MathF.Pow(1f - Settings.CameraZoomSpeed, Program.Delta * 60f));
-		Vector2 worldMouse = Mouse.Pos * cameraScale + cameraOffset;
-
-		cameraOffset += previousWorldMouse - worldMouse;
-		targetCameraPan += previousWorldMouse - worldMouse;
-
-		if (Mouse.Middle) {
-			if (!cameraPanningBlocked && !cameraPanning) {
-				if (isHoveringPopup) cameraPanningBlocked = true;
-				else {
-					cameraPanStart = cameraOffset;
-					cameraPanStartMouse = Main.GlobalMouse;
-					cameraPanning = true;
-				}
-			}
-
-			if (cameraPanning && !cameraPanningBlocked) {
-				targetCameraPan = cameraPanStart + cameraScale * (cameraPanStartMouse - Main.GlobalMouse);
-			}
-		}
-		else {
-			cameraPanning = false;
-			cameraPanningBlocked = false;
-		}
-
-		targetCameraPan.x = Mathf.Clamp(targetCameraPan.x, -(Main.screenBounds.x - sideBarWidth) * cameraScale, Main.screenBounds.x * cameraScale + LoadedRoom.width);
-		targetCameraPan.y = Mathf.Clamp(targetCameraPan.y, -(Main.screenBounds.y - topBarHeight) * cameraScale - LoadedRoom.height, Main.screenBounds.y * cameraScale);
-
-		cameraOffset += (targetCameraPan - cameraOffset) * (1f - MathF.Pow(1f - Settings.CameraPanSpeed, Program.Delta * 60f));
 	}
 
 	private static void DrawTileBlock(int startX, int startY, int endX, int endY, Func<int, int, uint> getTile, float alpha) {
@@ -237,7 +172,7 @@ public static partial class DropletWindow {
 	}
 
 	private static void DrawGrid() {
-		float gridStep = MathF.Max(cameraScale / 32f, 1f);
+		float gridStep = MathF.Max(Camera.Scale / 32f, 1f);
 		gridStep = MathF.Pow(2, MathF.Ceiling(MathF.Log2(gridStep - 0.01f)));
 
 		Immediate.Begin(Immediate.PrimitiveType.LINES);
@@ -272,28 +207,22 @@ public static partial class DropletWindow {
 			if (Input.JustPressed(Keybind.Tab3)) { currentTab = EditorTab.Camera;  selectionState = SelectionState.NotSelecting; }
 		}
 
-		UpdateCamera();
-		Profiler.Debug.AddProfilerMessage($"camScale: {DropletWindow.cameraScale}; camPos: x={DropletWindow.cameraOffset.x},y={DropletWindow.cameraOffset.y};");
-
-		Immediate.LoadIdentity();
-		Immediate.Ortho(cameraOffset.x, cameraOffset.y, cameraScale * Main.screenBounds.x, cameraScale * Main.screenBounds.y);
-
 		{
 			Immediate.Color(Themes.Grid);
-			float gridStep = MathF.Max(cameraScale / 16f, 1f);
+			float gridStep = MathF.Max(Camera.Scale / 16f, 1f);
 			gridStep = MathF.Pow(2f, MathF.Ceiling(MathF.Log2(gridStep - 0.01f)));
-			Vector2 offset = (cameraOffset / gridStep).Rounded() * gridStep;
+			Vector2 offset = (Camera.Offset / gridStep).Rounded() * gridStep;
 			Vector2 extraOffset = new Vector2((Main.screenBounds.x - 1f) * gridStep * 16f % gridStep, 0f);
 			Vector2 gridScale = gridStep * 16f * Main.screenBounds;
 
 			Immediate.Begin(Immediate.PrimitiveType.LINES);
 			for (float x = -gridScale.x + offset.x; x < gridScale.x + offset.x; x += gridStep) {
-				Immediate.Vertex(x + extraOffset.x, -cameraScale * Main.screenBounds.y + offset.y + extraOffset.y - gridStep);
-				Immediate.Vertex(x + extraOffset.x, cameraScale * Main.screenBounds.y + offset.y + extraOffset.y + gridStep);
+				Immediate.Vertex(x + extraOffset.x, -Camera.Scale * Main.screenBounds.y + offset.y + extraOffset.y - gridStep);
+				Immediate.Vertex(x + extraOffset.x, Camera.Scale * Main.screenBounds.y + offset.y + extraOffset.y + gridStep);
 			}
 			for (float y = -gridScale.y + offset.y; y < gridScale.y + offset.y; y += gridStep) {
-				Immediate.Vertex(-cameraScale * Main.screenBounds.x + offset.x + extraOffset.x - gridStep, y + extraOffset.y);
-				Immediate.Vertex(cameraScale * Main.screenBounds.x + offset.x + extraOffset.x + gridStep, y + extraOffset.y);
+				Immediate.Vertex(-Camera.Scale * Main.screenBounds.x + offset.x + extraOffset.x - gridStep, y + extraOffset.y);
+				Immediate.Vertex(Camera.Scale * Main.screenBounds.x + offset.x + extraOffset.x + gridStep, y + extraOffset.y);
 			}
 			Immediate.End();
 		}
@@ -359,11 +288,10 @@ public static partial class DropletWindow {
 			UI.StrokeRect(Rect.FromSize(resizeOffset.x, -resizeOffset.y, resizeSize.x, -resizeSize.y));
 		}
 
-		transformedMouse = Mouse.Pos * cameraScale + cameraOffset;
 		lastMouseTile = mouseTile;
 		mouseTile = new Vector2i(
-			Mathf.FloorToInt(Mouse.X * cameraScale + cameraOffset.x),
-			-Mathf.CeilToInt(Mouse.Y * cameraScale + cameraOffset.y)
+			Mathf.FloorToInt(Camera.worldMouse.x),
+			-Mathf.CeilToInt(Camera.worldMouse.y)
 		);
 
 		blockMouse = Mouse.Y >= Main.screenBounds.y - topBarHeight || Mouse.X >= Main.screenBounds.x - sideBarWidth || Mouse.Disabled;
@@ -493,23 +421,13 @@ public static partial class DropletWindow {
 		LoadedRoom.visuals.Refresh();
 	}
 
-	public static void LoadRoom(Room room, Vector2 relativeCamPosition) {
+	public static void LoadRoom(Room room) {
 		dropletHistory.Clear();
 		LoadedRoom = room;
 
 		Backup();
 		LoadedRoom.visuals.terrainNeedsRefresh = true;
 		LoadedRoom.visuals.waterNeedsRefresh = true;
-		if (Main.mode == Main.Mode.Droplet) {
-			if (Settings.DropletKeepRelativePosition) {
-				cameraOffset = targetCameraPan = relativeCamPosition - room.Position;
-				targetCameraScale = cameraScale = WorldWindow.cameraScale;
-			}
-			else {
-				cameraOffset = targetCameraPan = new Vector2(LoadedRoom.width * 0.5f, -LoadedRoom.height * 0.5f);
-				targetCameraScale = cameraScale = 40f;
-			}
-		}
 	}
 
 	private static void SaveGeometry() {
@@ -550,11 +468,7 @@ public static partial class DropletWindow {
 
 	private static void ExitDroplet() {
 		Main.mode = Main.Mode.World;
-		if (Settings.DropletKeepRelativePosition) {
-			WorldWindow.cameraOffset = LoadedRoom.Position + targetCameraPan;
-			WorldWindow.cameraPanTo = WorldWindow.cameraOffset;
-			WorldWindow.cameraScale = targetCameraScale;
-		}
+		Camera.SwitchToGlobal();
 		LoadedRoom.MoveUpdate();
 		DropletWindow.Reset();
 	}

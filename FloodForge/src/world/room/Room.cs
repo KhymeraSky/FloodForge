@@ -1709,7 +1709,7 @@ public class Room : MapDraggable {
 			this.DrawRoomShortcuts(renderedPosition);
 		}
 
-		Vector2 localMouse = WorldWindow.worldMouse - renderedPosition;
+		Vector2 localMouse = Camera.worldMouse - renderedPosition;
 		bool hovered = localMouse.x >= 0f && localMouse.y <= 0f && localMouse.x <= this.width && localMouse.y >= -this.height;
 		Color outlineColor = hovered ? Themes.RoomBorderHighlight : Themes.RoomBorder;
 		if (this.fileModified)
@@ -1764,7 +1764,7 @@ public class Room : MapDraggable {
 	public void DrawRoomMeshes(Vector2 renderedPosition, WorldWindow.RoomPosition positionType, Color tint) {
 		Program.gl.Enable(EnableCap.Blend);
 		// TODO - make sure room highlighting is separated by replaceRooms
-		if (WorldWindow.highlightRoom != null && WorldWindow.highlightRoom != this) {
+		if (Camera.highlightRoom != null && Camera.highlightRoom != this) {
 			tint *= 0.25f;
 		}
 
@@ -1773,8 +1773,8 @@ public class Room : MapDraggable {
 			alpha *= 0.5f;
 		}
 
-		Vector2 matrixPos = WorldWindow.cameraOffset;
-		Vector2 matrixScale = WorldWindow.cameraScale * Main.screenBounds;
+		Vector2 matrixPos = Camera.Offset;
+		Vector2 matrixScale = Camera.Scale * Main.screenBounds;
 
 		if (this.roomRenderable != null)
 			FullDraw(this.roomRenderable, matrixPos, matrixScale, renderedPosition, new(tint.r, tint.g, tint.b, alpha), Settings.RoomTintStrength);
@@ -2038,7 +2038,7 @@ public class Room : MapDraggable {
 	public static void DrawRoomPath(Vector2 position, RoomConnection connectionPathToDraw, bool isHovered, bool isHighlighted) {
 		Vector2 positionOffset = position + new Vector2(0.5f, -0.5f);
 		Immediate.Color(isHovered ? Themes.RoomConnectionHover : Themes.RoomConnection);
-		if (WorldWindow.changeConnectBehaviour && isHighlighted && WorldWindow.cameraScale < 75f) {
+		if (WorldWindow.changeConnectBehaviour && isHighlighted && Camera.Scale < 75f) {
 			bool drawnExit = false;
 			foreach (Vector2i dot in connectionPathToDraw.path.Path) { // DRAWING SHORTCUT PATH, STARTS FROM ROOMEXIT, WHICH IS WHY IT DRAWS THE FIRST ORB BIGGER
 				UI.FillCircle(dot * new Vector2(1, -1) + positionOffset, drawnExit ? 0.4f : 0.5f, 8);
@@ -2095,7 +2095,7 @@ public class Room : MapDraggable {
 			if (!creature.type.IsNullOrEmpty()) {
 				denEmpty = false;
 			}
-			if (WorldWindow.cameraScale < 1000f || roomHovered) {
+			if (Camera.Scale < 1000f || roomHovered) {
 				drawnDen = true;
 				Immediate.Color(1f, 1f, 1f);
 				if (!denEmpty && !creature.type.IsNullOrEmpty()) {
@@ -2118,7 +2118,7 @@ public class Room : MapDraggable {
 			}
 			drawnCreatures++;
 		}
-		if (!drawnDen && (!denEmpty || denEmpty && WorldWindow.cameraScale < 400f || roomHovered)) {
+		if (!drawnDen && (!denEmpty || denEmpty && Camera.Scale < 400f || roomHovered)) {
 			Immediate.Color(Themes.RoomShortcutDen);
 			UI.FillCircle(x + 0.5f, y - 0.5f, scale * 0.25f, 8);
 		}

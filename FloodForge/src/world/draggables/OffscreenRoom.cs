@@ -73,7 +73,7 @@ public class OffscreenRoom : Room {
 			this.denShortcutEntrances.Add(new Vector2i(0, 0));
 		}
 
-		Vector2 o = WorldWindow.worldMouse - position;
+		Vector2 o = Camera.worldMouse - position;
 		bool hovered = o.x >= 0f && o.y >= 0f && o.x <= this.width && o.y <= this.height;
 		Immediate.Color(hovered ? Themes.RoomBorderHighlight : Themes.RoomBorder);
 		UI.StrokeRect(position.x, position.y, position.x + this.width, position.y - this.height);

@@ -14,15 +14,15 @@ public static partial class DropletWindow {
 	private static Vector2 dragStart;
 
 	private static bool DrawCameraAngle(Vector2 pos, ref Vector2 angle, bool dragging) {
-		bool hovered = !blockMouse && ((transformedMouse - pos).SqrLength < 16f || (transformedMouse - (pos + angle * 4f)).Length < 0.05f * cameraScale);
+		bool hovered = !blockMouse && ((Camera.worldMouse - pos).SqrLength < 16f || (Camera.worldMouse - (pos + angle * 4f)).Length < 0.05f * Camera.Scale);
 		Immediate.Color(0f, 1f, 0f, hovered ? 1f : 0.5f);
 		UI.StrokeCircle(pos, 4f, 20);
 		UI.Line(pos, pos + angle * 4f);
 		UI.StrokeCircle(pos, angle.Length * 4f, 20);
-		UI.FillCircle(pos + angle * 4f, 0.01f * cameraScale, 8);
+		UI.FillCircle(pos + angle * 4f, 0.01f * Camera.Scale, 8);
 
 		if (dragging) {
-			angle = (transformedMouse - pos) / 4f;
+			angle = (Camera.worldMouse - pos) / 4f;
 			if (!Input.Pressed(Keybind.UnlockCameraAngles)) {
 				float len = angle.Length;
 				if (len > 1f) angle /= len;
@@ -31,7 +31,7 @@ public static partial class DropletWindow {
 		}
 
 		if (hovered && Mouse.JustLeft) {
-			angle = (transformedMouse - pos) / 4f;
+			angle = (Camera.worldMouse - pos) / 4f;
 			return true;
 		}
 
@@ -69,7 +69,7 @@ public static partial class DropletWindow {
 			Immediate.Color(0.0f, 1.0f, 0.0f);
 			UI.StrokeRect(Rect.FromSize(center.x - cameraSizeSmall.x * 0.5f, -center.y - cameraSizeSmall.y * 0.5f, cameraSizeSmall.x, cameraSizeSmall.y));
 			Immediate.Color(1f, 1f, 1f);
-			UI.font.Write(i.ToString(), center.x, -center.y, 0.0625f * cameraScale, Font.Align.MiddleCenter);
+			UI.font.Write(i.ToString(), center.x, -center.y, 0.0625f * Camera.Scale, Font.Align.MiddleCenter);
 			i++;
 
 			if (selected) {
@@ -88,16 +88,16 @@ public static partial class DropletWindow {
 			}
 
 			if (draggingCamera == camera && draggingCameraAngle == -1) {
-				camera.position += (transformedMouse - dragStart) * Vector2.NegY * 20f;
-				dragStart = transformedMouse;
+				camera.position += (Camera.worldMouse - dragStart) * Vector2.NegY * 20f;
+				dragStart = Camera.worldMouse;
 			}
 
-			if (!newSelectedCamera && !blockMouse && Mouse.JustLeft && Rect.FromSize(camera.position.x / 20f, -camera.position.y / 20f, cameraSizeTiles.x, -cameraSizeTiles.y).Inside(transformedMouse)) {
+			if (!newSelectedCamera && !blockMouse && Mouse.JustLeft && Rect.FromSize(camera.position.x / 20f, -camera.position.y / 20f, cameraSizeTiles.x, -cameraSizeTiles.y).Inside(Camera.worldMouse)) {
 				newSelectedCamera = true;
 				selectedCamera = camera;
 				draggingCamera = camera;
 				draggingCameraAngle = -1;
-				dragStart = transformedMouse;
+				dragStart = Camera.worldMouse;
 			}
 		}
 		Program.gl.Disable(EnableCap.Blend);
@@ -108,7 +108,7 @@ public static partial class DropletWindow {
 
 		if (Input.JustPressed(Keybind.AddCamera)) {
 			LoadedRoom.data.cameras.Add(new RoomData.Camera() {
-				position = (transformedMouse * Vector2.NegY - cameraSizeTiles * 0.5f) * 20f,
+				position = (Camera.worldMouse * Vector2.NegY - cameraSizeTiles * 0.5f) * 20f,
 			});
 			selectedCamera = LoadedRoom.data.cameras[^1];
 		}

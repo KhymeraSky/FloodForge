@@ -86,7 +86,7 @@ public class ReplaceRoomSettingsPopup : ModularPopup {
 
 	public override void Draw() {
 		Immediate.Color(Color.Cyan);
-		UI.Line(new(this.bounds.x0, this.bounds.y1), (this.replaceRoom.Position - WorldWindow.cameraOffset) / WorldWindow.cameraScale);
+		UI.Line(new(this.bounds.x0, this.bounds.y1), (this.replaceRoom.Position - Camera.Offset) / Camera.Scale);
 		base.Draw();
 	}
 }

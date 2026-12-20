@@ -68,6 +68,6 @@ public class SearchPopup : Popup {
 		if (room == null)
 			return;
 
-		WorldWindow.FocusCameraOn(room);
+		Camera.FocusCameraOn(room);
 	}
 }

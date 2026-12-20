@@ -1762,7 +1762,7 @@ public static class WorldExporter {
 			bool sameFolderExport = Path.GetFullPath(WorldWindow.region.importFolderPath).Equals(Path.GetFullPath(WorldWindow.region.exportFolderPath));
 			if (room.fileModified) {
 				Logger.Info($"    loading room {room.name}");
-				DropletWindow.LoadRoom(room, Vector2.Zero);
+				DropletWindow.LoadRoom(room);
 				Logger.Info($"    exporting room {room.name}");
 				DropletWindow.Backup();
 				RoomUtils.ExportGeometry(DropletWindow.LoadedRoom);
