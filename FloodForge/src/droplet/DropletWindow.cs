@@ -657,6 +657,20 @@ public static partial class DropletWindow {
 
 				new Button("Exit Droplet", b => AskExitDroplet()),
 
+				new Divider(),
+				// UNDO
+				new Button("RotateLeft", button => {
+					dropletHistory.Undo();
+				}, b => dropletHistory.HasUndos) { useUITexture = true },
+
+				new Divider(),
+				// REDO
+				new Button("RotateRight", button => {
+					dropletHistory.Redo();
+				}, b => dropletHistory.HasRedos) { useUITexture = true },
+
+				new Divider(),
+
 				new Button("Help", button => {
 					PopupManager.Add(new MarkdownPopup("docs/FloodForge-docs/docs/droplet.md"));
 				}),
