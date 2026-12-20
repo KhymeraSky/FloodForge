@@ -1340,23 +1340,6 @@ public static class WorldWindow {
 			debugText.Add($"Rooms: {region.rooms.Count}");
 			debugText.Add($"Screens: {screenCount}");
 			debugText.Add($"Connections: {region.connections.Count}");
-			if (selectedConnections.Count != 0) {
-				List<string> totalDebug = [];
-				string debug = "";
-				foreach (Connection connection in selectedConnections) {
-					debug += $"{connection.roomA.name}<{connection.roomAExitID}> - {connection.roomB.name}<{connection.roomBExitID}>; ";
-					if (debug.Length > 75) {
-						totalDebug.Add(debug);
-						debug = "";
-					}
-				}
-				if (debug != "")
-					totalDebug.Add(debug);
-				debugText.Add($"Selection: {selectedConnections.Count} : {(totalDebug.Count > 0 ? totalDebug[0] : "")}");
-				for (int j = 1; j < totalDebug.Count; j++) {
-					debugText.Add(totalDebug[j]);
-				}
-			}
 			if (selectedDraggables.Count != 0) {
 				List<string> totalDebug = [];
 				string debug = "";
@@ -1381,10 +1364,29 @@ public static class WorldWindow {
 				}
 				if (debug != "")
 					totalDebug.Add(debug);
-				debugText.Add($"Selection: {selectedDraggables.Count} : {(totalDebug.Count > 0 ? totalDebug[0] : "")}");
-				for (int j = 1; j < totalDebug.Count; j++) {
-					debugText.Add(totalDebug[j]);
+				bool concatDraggables = selectedDraggables.Count > 5;
+				debugText.Add($"Selection: {selectedDraggables.Count}{(concatDraggables ? " items" : $" : {(totalDebug.Count > 0 ? totalDebug[0] : "")}")}");
+				if (!concatDraggables)
+					for (int j = 1; j < totalDebug.Count; j++)
+						debugText.Add(totalDebug[j]);
+			}
+			if (selectedConnections.Count != 0) {
+				List<string> totalDebug = [];
+				string debug = "";
+				foreach (Connection connection in selectedConnections) {
+					debug += $"{connection.roomA.name}<{connection.roomAExitID}> - {connection.roomB.name}<{connection.roomBExitID}>; ";
+					if (debug.Length > 75) {
+						totalDebug.Add(debug);
+						debug = "";
+					}
 				}
+				if (debug != "")
+					totalDebug.Add(debug);
+				bool concatConnections = selectedConnections.Count > 5;
+				debugText.Add($"Selection: {selectedConnections.Count}{(concatConnections ? " connections" : $" : {(totalDebug.Count > 0 ? totalDebug[0] : "")}")}");
+				if (!concatConnections)
+					for (int j = 1; j < totalDebug.Count; j++)
+						debugText.Add(totalDebug[j]);
 			}
 			if (replaceReferenceRooms.Count != 0)
 				debugText.Add($"ReplaceReferenceRooms: {replaceReferenceRooms.Count}");
