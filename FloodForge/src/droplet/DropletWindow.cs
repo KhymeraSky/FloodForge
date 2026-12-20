@@ -541,6 +541,13 @@ public static partial class DropletWindow {
 		LoadedRoom.visuals.Refresh(true, true);
 	}
 
+	public static void AskExitDroplet() {
+		if (dropletHistory.HasUndos && dropletHistory.Last != lastSavedChange)
+			PopupManager.Add(new ConfirmPopup("Exit Droplet?\nUnsaved changes will be lost").Okay(ExitDroplet));
+		else
+			ExitDroplet();
+	}
+
 	private static void ExitDroplet() {
 		Main.mode = Main.Mode.World;
 		if (Settings.DropletKeepRelativePosition) {
@@ -648,12 +655,7 @@ public static partial class DropletWindow {
 					}),
 				]),
 
-				new Button("Exit Droplet", b =>{
-					if (dropletHistory.HasUndos && dropletHistory.Last != lastSavedChange)
-						PopupManager.Add(new ConfirmPopup("Exit Droplet?\nUnsaved changes will be lost").Okay(ExitDroplet));
-					else
-						ExitDroplet();
-				}),
+				new Button("Exit Droplet", b => AskExitDroplet()),
 
 				new Button("Help", button => {
 					PopupManager.Add(new MarkdownPopup("docs/FloodForge-docs/docs/droplet.md"));
