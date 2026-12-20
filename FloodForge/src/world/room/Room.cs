@@ -2095,25 +2095,23 @@ public class Room : MapDraggable {
 			if (!creature.type.IsNullOrEmpty()) {
 				denEmpty = false;
 			}
-			if (Camera.Scale < 1000f || roomHovered) {
-				drawnDen = true;
-				Immediate.Color(1f, 1f, 1f);
-				if (!denEmpty && !creature.type.IsNullOrEmpty()) {
-					UI.CenteredTexture(Mods.GetCreatureTexture(creature.type), rectX, rectY, scale);
-				}
-				if (creature.lineageTo == null) {
-					UI.font.Write(creature.count.ToString(), rectX + scale * 0.25f, rectY - scale * 0.5f, 0.5f * scale, Font.Align.MiddleCenter);
-				}
-				else {
-					while (creature.lineageTo != null) {
-						float chance = creature.lineageChance;
-						creature = creature.lineageTo;
-						rectY -= scale;
-						if (!creature.type.IsNullOrEmpty()) {
-							UI.CenteredTexture(Mods.GetCreatureTexture(creature.type), rectX, rectY, scale);
-						}
-						UI.font.Write((int) (chance * 100f) + "%", rectX + scale * 0.25f, rectY + scale + 0.1f - scale * 0.5f, 0.3f * scale, Font.Align.MiddleCenter);
+			drawnDen = true;
+			Immediate.Color(1f, 1f, 1f);
+			if (!denEmpty && !creature.type.IsNullOrEmpty()) {
+				UI.CenteredTexture(Mods.GetCreatureTexture(creature.type), rectX, rectY, scale);
+			}
+			if (creature.lineageTo == null) {
+				UI.font.Write(creature.count.ToString(), rectX + scale * 0.25f, rectY - scale * 0.5f, 0.5f * scale, Font.Align.MiddleCenter);
+			}
+			else {
+				while (creature.lineageTo != null) {
+					float chance = creature.lineageChance;
+					creature = creature.lineageTo;
+					rectY -= scale;
+					if (!creature.type.IsNullOrEmpty()) {
+						UI.CenteredTexture(Mods.GetCreatureTexture(creature.type), rectX, rectY, scale);
 					}
+					UI.font.Write((int) (chance * 100f) + "%", rectX + scale * 0.25f, rectY + scale + 0.1f - scale * 0.5f, 0.3f * scale, Font.Align.MiddleCenter);
 				}
 			}
 			drawnCreatures++;

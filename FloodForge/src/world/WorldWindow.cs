@@ -1236,28 +1236,35 @@ public static class WorldWindow {
 		}
 		Profiler.MarkPoint("DrawConnections");
 
-		// I'm not the biggest fan of the way this works, but I can't think of any other method that isn't much more complicated and obtuse.
-		foreach (Room room in WorldWindow.region.rooms) {
-			if (WorldWindow.VisibleCreatures && room.Visible && timelineCullResults[room]) {
-				if (PositionType == RoomPosition.Both) {
-					room.DrawEmptyDens(room.CanonPosition);
-					room.DrawEmptyDens(room.DevPosition);
+		if (WorldWindow.VisibleCreatures) {
+			// I'm not the biggest fan of the way this works, but I can't think of any other method that isn't much more complicated and obtuse.
+			foreach (Room room in WorldWindow.region.rooms) {
+				if (room.Visible && timelineCullResults[room] && (Camera.Scale < 1000f || denRoom == room)) {
+					if (PositionType == RoomPosition.Both) {
+						if (Camera.CullTest(room.CanonPosition.x, room.CanonPosition.y - room.height, room.CanonPosition.x + room.width, room.CanonPosition.y))
+							room.DrawEmptyDens(room.CanonPosition);
+						if (Camera.CullTest(room.DevPosition.x, room.DevPosition.y - room.height, room.DevPosition.x + room.width, room.DevPosition.y))
+							room.DrawEmptyDens(room.DevPosition);
+					}
+					else if (Camera.CullTest(room.Position.x, room.Position.y - room.height, room.Position.x + room.width, room.Position.y))
+						room.DrawEmptyDens(room.Position);
 				}
-				else
-					room.DrawEmptyDens(room.Position);
 			}
-		}
 
-		foreach (Room room in WorldWindow.region.rooms) {
-			if (WorldWindow.VisibleCreatures && room.Visible && timelineCullResults[room]) {
-				if (PositionType == RoomPosition.Both) {
-					room.DrawOccupiedDens(room.CanonPosition);
-					room.DrawOccupiedDens(room.DevPosition);
+			foreach (Room room in WorldWindow.region.rooms) {
+				if (room.Visible && timelineCullResults[room] && (Camera.Scale < 1000f || denRoom == room)) {
+					if (PositionType == RoomPosition.Both) {
+						if (Camera.CullTest(room.CanonPosition.x, room.CanonPosition.y - room.height, room.CanonPosition.x + room.width, room.CanonPosition.y))
+							room.DrawOccupiedDens(room.CanonPosition);
+						if (Camera.CullTest(room.DevPosition.x, room.DevPosition.y - room.height, room.DevPosition.x + room.width, room.DevPosition.y))
+							room.DrawOccupiedDens(room.DevPosition);
+					}
+					else if (Camera.CullTest(room.Position.x, room.Position.y - room.height, room.Position.x + room.width, room.Position.y))
+						room.DrawOccupiedDens(room.Position);
 				}
-				else
-					room.DrawOccupiedDens(room.Position);
 			}
 		}
+		Profiler.MarkPoint("RoomDens");
 
 		foreach (Room room in WorldWindow.region.rooms) {
 			if (!timelineCullResults[room] || !room.Visible)
