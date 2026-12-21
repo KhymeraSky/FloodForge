@@ -401,7 +401,10 @@ public static class UI {
 		ButtonFillRect(rect);
 
 		Color neutralColor = mods.textColor ?? (mods.disabled ? Themes.TextDisabled : (mods.selected ? Themes.TextHighlight : Themes.Text));
-		UI.font.WriteFormatted(text, rect.CenterX, rect.CenterY, 0.03f, Font.Align.MiddleCenter, neutralColor);
+		Font.Align align = mods.align ?? Font.Align.MiddleCenter;
+		float x = align.HasFlag(Font.Align.AnyRight) ? rect.x1 - 0.01f : (align.HasFlag(Font.Align.AnyCenter) ? rect.CenterX : rect.x0 + 0.01f);
+		float y = align.HasFlag(Font.Align.AnyBottom) ? rect.y0 + 0.01f : (align.HasFlag(Font.Align.AnyMiddle) ? rect.CenterY : rect.y1 - 0.01f);
+		UI.font.WriteFormatted(text, x, y, 0.03f, align, neutralColor);
 
 		Immediate.Color(mods.disabled ? Themes.Border : ((highlight || mods.selected) ? Themes.BorderHighlight : Themes.Border));
 		ButtonStrokeRect(rect);
@@ -447,8 +450,8 @@ public static class UI {
 		return new ButtonResponse(highlight && Mouse.JustLeft && !mods.disabled, highlight);
 	}
 
-	public static ButtonResponse CheckBox(Rect rect, ref bool value) {
-		ButtonResponse response = TextureButton(new UVRect(rect.x0, rect.y0, rect.x1, rect.y1).AtlasUV(value ? "boxfull" : "boxempty"));
+	public static ButtonResponse CheckBox(Rect rect, ref bool value, TextureButtonMods? mods = null) {
+		ButtonResponse response = TextureButton(new UVRect(rect.x0, rect.y0, rect.x1, rect.y1).AtlasUV(value ? "boxfull" : "boxempty"), mods);
 
 		if (response.clicked) {
 			value = !value;
@@ -659,9 +662,11 @@ public static class UI {
 
 	public class TextButtonMods : ButtonMods {
 		public Color? textColor = null;
+		public Font.Align? align = null;
 
-		public TextButtonMods(Color? textColor = null) {
+		public TextButtonMods(Color? textColor = null, Font.Align? align = null) {
 			this.textColor = textColor;
+			this.align = align;
 		}
 	}
 
@@ -837,11 +842,7 @@ public static class UI {
 		}
 	}
 
-	public class BoolToggleEditable : Editable {
-		public bool value;
-
-		public BoolToggleEditable(bool value) {
-			this.value = value;
-		}
+	public class EnumEditable : Editable {
+		
 	}
 }

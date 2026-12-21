@@ -1472,7 +1472,7 @@ public class Room : MapDraggable {
 			}
 		}
 
-		foreach (Vector2i entrance in (Settings.ConnectionPoint.value == Settings.STConnectionPoint.Entrance) ? this.allShortcutEntrances : this.roomExits) {
+		foreach (Vector2i entrance in (Settings.ConnectionPoint.value == Settings.E_ConnectionPoint.Entrance) ? this.allShortcutEntrances : this.roomExits) {
 			int direction = 0;
 			int x = entrance.x;
 			int y = entrance.y;

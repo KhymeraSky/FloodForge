@@ -233,7 +233,7 @@ public static partial class DropletWindow {
 
 		Immediate.Color(Color.Lerp(Themes.RoomAir, Themes.RoomSolid, 0.25f));
 
-		if (Settings.DropletGridVisibility.value == Settings.STDropletGridVisibility.Air) {
+		if (Settings.DropletGridVisibility.value == Settings.E_DropletGridVisibility.Air) {
 			DrawGrid();
 		}
 
@@ -275,7 +275,7 @@ public static partial class DropletWindow {
 
 		Program.gl.Disable(EnableCap.Blend);
 
-		if (Settings.DropletGridVisibility.value == Settings.STDropletGridVisibility.All) {
+		if (Settings.DropletGridVisibility.value == Settings.E_DropletGridVisibility.All) {
 			Immediate.Color(Color.Lerp(Themes.RoomAir, Themes.RoomSolid, 0.75f));
 			DrawGrid();
 		}

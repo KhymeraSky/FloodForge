@@ -1,5 +1,5 @@
 using System.Globalization;
-using FloodForge.SettingTypes;
+using static FloodForge.UI;
 
 namespace FloodForge;
 
@@ -7,50 +7,50 @@ public static class Settings {
 	/// <summary>
 	/// The config number that the current version of FloodForge expects. To avoid FloodForge upgrading the settings.cfg file on a fresh build, update the repository's settings.cfg 'configVersion' value.
 	/// </summary>
-	private const int programConfigVersion = 2;
+	private const int programConfigVersion = 3;
 	private const string settingsPath = "assets/settings.cfg";
 
 	public static Dictionary<string, Setting> settings = [];
 
-	public static Setting<float> CameraPanSpeed = Setting.Of("CameraPanSpeed", 0.4f);
-	public static Setting<float> CameraZoomSpeed = Setting.Of("CameraZoomSpeed", 0.4f);
-	public static Setting<float> PopupScrollSpeed = Setting.Of("PopupScrollSpeed", 0.4f);
-	public static Setting<STConnectionType> ConnectionType = Setting.Of("ConnectionType", STConnectionType.Bezier);
-	public static Setting<STConnectionPoint> ConnectionPoint = Setting.Of("ConnectionPoint", STConnectionPoint.Entrance);
-	public static Setting<bool> OriginalControls = Setting.Of("OriginalControls", false);
-	public static Setting<float> WorldIconScale = Setting.Of("WorldIconScale", 1f).Override(value => value.Equals("camera", StringComparison.InvariantCultureIgnoreCase) ? (true, -1) : (false, default));
-	public static Setting<string> DefaultFilePath = Setting.Of("DefaultFilePath", "");
-	public static Setting<bool> KeepFilesystemPath = Setting.Of("KeepFilesystemPath", false);
-	public static Setting<bool> WarnMissingImages = Setting.Of("WarnMissingImages", false);
-	public static Setting<bool> HideTutorial = Setting.Of("HideTutorial", false);
-	public static Setting<bool> HideTutorialOnLoadWorld = Setting.Of("HideTutorialOnLoadWorld", false);
-	public static Setting<bool> UpdateRegionFiles = Setting.Of("UpdateRegionFiles", true);
-	public static Setting<bool> UpdateRoomImagesOnExport = Setting.Of("UpdateRoomImagesOnExport", true);
-	public static Setting<bool> MergeSimilarConditionsOnExport = Setting.Of("MergeSimilarConditionsOnExport", true);
-	public static Setting<Color> NoSubregionColor = Setting.Of("NoSubregionColor", Color.White);
-	public static Setting<float> RoomTintStrength = Setting.Of("RoomTintStrength", 0.5f);
-	public static Setting<bool> DropdownOnHover = Setting.Of("DropdownOnHover", false);
-	public static Setting<STDisabledButtonsMode> DisabledButtonsMode = Setting.Of("DisabledButtonsMode", STDisabledButtonsMode.Grey);
-	public static Setting<STForceExportCasing> ForceExportCasing = Setting.Of("ForceExportCasing", STForceExportCasing.None); // REVIEW - this setting now goes unused. Should it still affect exporting?
-	public static Setting<STDropletGridVisibility> DropletGridVisibility = Setting.Of("DropletGridVisibility", STDropletGridVisibility.Air);
-	public static Setting<bool> DropletKeepRelativePosition = Setting.Of("DropletKeepRelativePosition", true);
-	public static Setting<float> ConnectionOpacity = Setting.Of("ConnectionOpacity", 1f);
+	public static Setting<float, SliderFloatEditable> CameraPanSpeed = new("CameraPanSpeed", 0.4f, new(0, 1));
+	public static Setting<float, SliderFloatEditable> CameraZoomSpeed = new("CameraZoomSpeed", 0.4f, new(0, 1));
+	public static Setting<float, SliderFloatEditable> PopupScrollSpeed = new("PopupScrollSpeed", 0.4f, new(0, 1));
+	public static EnumSetting<E_ConnectionType> ConnectionType = new("ConnectionType", E_ConnectionType.Bezier);
+	public static EnumSetting<E_ConnectionPoint> ConnectionPoint = new("ConnectionPoint", E_ConnectionPoint.Entrance);
+	public static Setting<bool, Editable> OriginalControls = new("OriginalControls", false, new());
+	public static Setting<float, TextInputEditable> WorldIconScale = (Setting<float, TextInputEditable>)new Setting<float, TextInputEditable>("WorldIconScale", 1f, new(TextInputEditable.Type.SignedFloat, 1f.ToString())).Override(value => value.Equals("camera", StringComparison.InvariantCultureIgnoreCase) ? (true, -1) : (false, default));
+	public static Setting<string, TextInputEditable> DefaultFilePath = new("DefaultFilePath", "", new(TextInputEditable.Type.Text, ""));
+	public static Setting<bool, Editable> KeepFilesystemPath = new("KeepFilesystemPath", false, new());
+	public static Setting<bool, Editable> WarnMissingImages = new("WarnMissingImages", false, new());
+	public static Setting<bool, Editable> HideTutorial = new("HideTutorial", false, new());
+	public static Setting<bool, Editable> HideTutorialOnLoadWorld = new("HideTutorialOnLoadWorld", false, new());
+	public static Setting<bool, Editable> UpdateRegionFiles = new("UpdateRegionFiles", true, new());
+	public static Setting<bool, Editable> UpdateRoomImagesOnExport = new("UpdateRoomImagesOnExport", true, new());
+	public static Setting<bool, Editable> MergeSimilarConditionsOnExport = new("MergeSimilarConditionsOnExport", true, new());
+	public static Setting<Color, Editable> NoSubregionColor = new("NoSubregionColor", Color.White, new());
+	public static Setting<float, SliderFloatEditable> RoomTintStrength = new("RoomTintStrength", 0.5f, new(0, 1));
+	public static Setting<bool, Editable> DropdownOnHover = new("DropdownOnHover", false, new());
+	public static EnumSetting<E_DisabledButtonsMode> DisabledButtonsMode = new("DisabledButtonsMode", E_DisabledButtonsMode.Grey);
+	public static EnumSetting<E_ForceExportCasing> ForceExportCasing = new("ForceExportCasing", E_ForceExportCasing.None); // REVIEW - this setting now goes unused. Should it still affect exporting?
+	public static EnumSetting<E_DropletGridVisibility> DropletGridVisibility = new("DropletGridVisibility", E_DropletGridVisibility.Air);
+	public static Setting<bool, Editable> DropletKeepRelativePosition = new("DropletKeepRelativePosition", true, new());
+	public static Setting<float, SliderFloatEditable> ConnectionOpacity = new("ConnectionOpacity", 1f, new(0, 1));
 	public static SubregionColorsSetting SubregionColors = new SubregionColorsSetting("SubregionColors", [ Color.Red, Color.Green, Color.Blue, Color.Yellow, Color.Cyan, Color.Magenta, new Color(1f, 0.5f, 0f), new Color(0.5f, 0.5f, 0.5f), new Color(0.5f, 0f, 1f), new Color(1f, 0.5f, 1f) ]);
-	public static Setting<bool> DisableAprilFoolsUpdates = Setting.Of("DisableAprilFoolsUpdates", false);
-	public static Setting<bool> DiscordRichPresence = Setting.Of("DiscordRichPresence", true);
-	public static Setting<bool> RoundedUI = Setting.Of("RoundedUI", false);
-	public static Setting<bool> DisableUpdater = Setting.Of("DisableUpdater", false);
-	public static Setting<string> RainedPath = Setting.Of("RainedPath", "");
-	public static Setting<bool> ExportPsdFiles = Setting.Of("ExportPsdFiles", false);
-	public static Setting<bool> DropletAutoShortcutEntrance = Setting.Of("DropletAutoShortcutEntrance", true);
+	public static Setting<bool, Editable> DisableAprilFoolsUpdates = new("DisableAprilFoolsUpdates", false, new());
+	public static Setting<bool, Editable> DiscordRichPresence = new("DiscordRichPresence", true, new());
+	public static Setting<bool, Editable> RoundedUI = new("RoundedUI", false, new());
+	public static Setting<bool, Editable> DisableUpdater = new("DisableUpdater", false, new());
+	public static Setting<string, TextInputEditable> RainedPath = new("RainedPath", "", new(TextInputEditable.Type.Text, ""));
+	public static Setting<bool, Editable> ExportPsdFiles = new("ExportPsdFiles", false, new());
+	public static Setting<bool, Editable> DropletAutoShortcutEntrance = new("DropletAutoShortcutEntrance", true, new());
 
-	public static Setting<bool> DEBUGVisibleOutputPadding = Setting.Of("DebugVisibleOutputPadding", false);
-	public static Setting<bool> DEBUGVisiblePopupVisuals = Setting.Of("DebugVisiblePopupVisuals", false);
-	public static Setting<bool> DEBUGVisibleConnectionBounds = Setting.Of("DebugVisibleConnectionBounds", false);
-	public static Setting<bool> DEBUGVisibleShortcutEntranceData = Setting.Of("DebugVisibleShortcutEntranceData", false);
-	public static Setting<bool> DEBUGRoomWireframe = Setting.Of("DebugRoomWireframe", false);
-	public static Setting<bool> DEBUGLogInvalidSlopes = Setting.Of("DebugLogInvalidSlopes", false);
-	public static Setting<bool> DEBUGVerboseExportLog = Setting.Of("DebugVerboseExportLog", false);
+	public static Setting<bool, Editable> DEBUGVisibleOutputPadding = new("DebugVisibleOutputPadding", false, new());
+	public static Setting<bool, Editable> DEBUGVisiblePopupVisuals = new("DebugVisiblePopupVisuals", false, new());
+	public static Setting<bool, Editable> DEBUGVisibleConnectionBounds = new("DebugVisibleConnectionBounds", false, new());
+	public static Setting<bool, Editable> DEBUGVisibleShortcutEntranceData = new("DebugVisibleShortcutEntranceData", false, new());
+	public static Setting<bool, Editable> DEBUGRoomWireframe = new("DebugRoomWireframe", false, new());
+	public static Setting<bool, Editable> DEBUGLogInvalidSlopes = new("DebugLogInvalidSlopes", false, new());
+	public static Setting<bool, Editable> DEBUGVerboseExportLog = new("DebugVerboseExportLog", false, new());
 
 
 	private static int loadedConfigVersion = -1; // -1 by default: is set if a cfgVersion key is present in the loaded settings.cfg file
@@ -142,6 +142,10 @@ public static class Settings {
 				"# If true, exporting the map will cause any rendered or mass-rendered rooms to overwrite their existing images.",
 				"# If false, rendered rooms are immediately stored in `FloodForge/renderOutput` and need to be manually copied into their relevant directory"
 			]);
+		if (upgradeFromVersion < 3) {
+			for (int i = 0; i < settingsFile.Count; i++)
+				settingsFile[i] = settingsFile[i].Replace("match acronym", "matchacronym", StringComparison.InvariantCultureIgnoreCase);
+		}
 
 		if (success) {
 			try {
@@ -194,61 +198,63 @@ public static class Settings {
 		}
 	}
 
-	public class STDisabledButtonsMode : SettingType<STDisabledButtonsMode> {
-		public static readonly STDisabledButtonsMode None = STDisabledButtonsMode.Of("None");
-		public static readonly STDisabledButtonsMode Grey = STDisabledButtonsMode.Of("Grey");
-		public static readonly STDisabledButtonsMode Hide = STDisabledButtonsMode.Of("Hide");
+	public enum E_DisabledButtonsMode {
+		None,
+		Grey,
+		Hide
 	}
 
-	public class STConnectionType : SettingType<STConnectionType> {
-		public static readonly STConnectionType Bezier = STConnectionType.Of("Bezier");
-		public static readonly STConnectionType Linear = STConnectionType.Of("Linear");
+	public enum E_ConnectionType {
+		Bezier,
+		Linear
 	}
 
-	public class STConnectionPoint : SettingType<STConnectionPoint> {
-		public static readonly STConnectionPoint Entrance = STConnectionPoint.Of("Entrance");
-		public static readonly STConnectionPoint Exit = STConnectionPoint.Of("Exit");
+	public enum E_ConnectionPoint {
+		Entrance,
+		Exit
 	}
 
-	public class STForceExportCasing : SettingType<STForceExportCasing> {
-		public static readonly STForceExportCasing None = STForceExportCasing.Of("None");
-		public static readonly STForceExportCasing Lower = STForceExportCasing.Of("Lower");
-		public static readonly STForceExportCasing Upper = STForceExportCasing.Of("Upper");
-		public static readonly STForceExportCasing MatchAcronym = STForceExportCasing.Of("MatchAcronym");
+	public enum E_ForceExportCasing {
+		None,
+		Lower,
+		Upper,
+		MatchAcronym
 	}
 
-	public class STDropletGridVisibility : SettingType<STDropletGridVisibility> {
-		public static readonly STDropletGridVisibility None = STDropletGridVisibility.Of("None");
-		public static readonly STDropletGridVisibility All = STDropletGridVisibility.Of("All");
-		public static readonly STDropletGridVisibility Air = STDropletGridVisibility.Of("Air");
+	public enum E_DropletGridVisibility {
+		None,
+		All,
+		Air
 	}
-
 
 	public abstract class Setting {
+		public virtual bool IsEnum => false;
+		public virtual Type? GetEnumType => null;
 		public readonly string id;
-
 		public abstract void Set(string value);
+		public abstract string Get();
 
 		public Setting(string id) {
 			this.id = id;
 			Settings.settings.Add(this.id, this);
 		}
-
-		public static Setting<T> Of<T>(string id, T defaultValue) where T : IParsable<T> {
-			return new Setting<T>(id, defaultValue);
-		}
 	}
 
-	public class Setting<T> : Setting where T : IParsable<T> {
+	public abstract class AbstractSetting<T, E> : Setting where E : Editable {
 		private readonly List<Func<string, (bool, T)>> overrides = [];
 		public T value;
+		public E editable;
 
-		public static implicit operator T(Setting<T> setting) {
+		public static implicit operator T(AbstractSetting<T, E> setting) {
 			return setting.value;
 		}
 
 		public override string ToString() {
 			return this.value?.ToString() ?? "";
+		}
+
+		public virtual T Parse(string stringValue) {
+			throw new NotImplementedException("Class has no override parse method!");
 		}
 
 		public override void Set(string stringValue) {
@@ -260,17 +266,33 @@ public static class Settings {
 				}
 			}
 
-			this.value = T.Parse(stringValue, CultureInfo.InvariantCulture);
+			this.value = this.Parse(stringValue);
+			(this.editable as TextInputEditable)?.value = stringValue;
 		}
 
-		public Setting<T> Override(Func<string, (bool, T)> func) {
+		public override string Get() {
+			return this.value!.ToString()!;
+		}
+
+		public AbstractSetting<T, E> Override(Func<string, (bool, T)> func) {
 			this.overrides.Add(func);
 			return this;
 		}
 
-		public Setting(string id, T value) : base(id) {
+		public AbstractSetting(string id, T value, E editable) : base(id) {
 			this.value = value;
+			this.editable = editable;
 		}
+	}
+
+	public class Setting<T, E>(string id, T value, E editable) : AbstractSetting<T, E>(id, value, editable) where T : IParsable<T> where E : Editable {
+		public override T Parse(string stringValue) => T.Parse(stringValue, CultureInfo.InvariantCulture);
+	}
+
+	public class EnumSetting<T>(string id, T value) : AbstractSetting<T, EnumEditable>(id, value, new()) where T : struct, Enum {
+		public override bool IsEnum => true;
+		public override Type GetEnumType => typeof(T);
+		public override T Parse(string stringValue) => Enum.Parse<T>(stringValue, true);
 	}
 
 	public class SubregionColorsSetting : Setting {
@@ -278,6 +300,10 @@ public static class Settings {
 
 		public SubregionColorsSetting(string id, Color[] colors) : base(id) {
 			this.Value = colors;
+		}
+
+		public override string Get() {
+			return "";
 		}
 
 		public override void Set(string value) {

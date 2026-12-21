@@ -17,8 +17,8 @@ public abstract class MenuItems {
 			button.buttonEnabled = button.contextCheckCallback(button);
 		}
 
-		if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.STDisabledButtonsMode.Hide ) {
-			bool buttonDark = button.Dark || (!button.buttonEnabled && Settings.DisabledButtonsMode.value == Settings.STDisabledButtonsMode.Grey);
+		if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide ) {
+			bool buttonDark = button.Dark || (!button.buttonEnabled && Settings.DisabledButtonsMode.value == Settings.E_DisabledButtonsMode.Grey);
 			UI.ButtonResponse buttonResponse;
 			if (!button.useUITexture) {
 				UI.TextButtonMods mods = new UI.TextButtonMods();
@@ -70,7 +70,7 @@ public abstract class MenuItems {
 				float maxWidth = width;
 				int activeButtonsCount = 0;
 				foreach (Button button in dropdown.buttons) {
-					if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.STDisabledButtonsMode.Hide) {
+					if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide) {
 						maxWidth = MathF.Max(maxWidth, button.Size.x + 0.02f);
 						activeButtonsCount++;
 					}
@@ -88,7 +88,7 @@ public abstract class MenuItems {
 
 				foreach (Button button in dropdown.buttons) {
 					if (this.DrawButton(button, x, y)) {
-						if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.STDisabledButtonsMode.Hide ) {
+						if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide ) {
 							y -= 0.05f;
 						}
 					}

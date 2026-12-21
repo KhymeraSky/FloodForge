@@ -102,7 +102,7 @@ public abstract class ConnectionVisual {
 		Vector2 pointBOffset = pointB - pointA;
 		Vector2 zeroOrigin = Vector2.Zero;
 		if (this.BezierPoints.Length == 0 || (pointBOffset - this.BezierPoints.Last()).Length > recalculateThreshold) { 
-			if (Settings.ConnectionType.value == Settings.STConnectionType.Linear) {
+			if (Settings.ConnectionType.value == Settings.E_ConnectionType.Linear) {
 				if (createLoop) {
 					pointBOffset += directionA * 3;
 				}
