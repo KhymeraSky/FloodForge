@@ -18,7 +18,7 @@ public static class Settings {
 	public static EnumSetting<E_ConnectionType> ConnectionType = new("ConnectionType", E_ConnectionType.Bezier);
 	public static EnumSetting<E_ConnectionPoint> ConnectionPoint = new("ConnectionPoint", E_ConnectionPoint.Entrance);
 	public static Setting<bool, Editable> OriginalControls = new("OriginalControls", false, new());
-	public static Setting<float, TextInputEditable> WorldIconScale = (Setting<float, TextInputEditable>)new Setting<float, TextInputEditable>("WorldIconScale", 1f, new(TextInputEditable.Type.SignedFloat, 1f.ToString())).Override(value => value.Equals("camera", StringComparison.InvariantCultureIgnoreCase) ? (true, -1) : (false, default));
+	public static Setting<float, TextInputEditable> WorldIconScale = (Setting<float, TextInputEditable>)new Setting<float, TextInputEditable>("WorldIconScale", -1f, new(TextInputEditable.Type.SignedFloat, (-1f).ToString())).Override(value => value.Equals("camera", StringComparison.InvariantCultureIgnoreCase) ? (true, -1) : (false, default));
 	public static Setting<string, TextInputEditable> DefaultFilePath = new("DefaultFilePath", "", new(TextInputEditable.Type.Text, ""));
 	public static Setting<bool, Editable> KeepFilesystemPath = new("KeepFilesystemPath", false, new());
 	public static Setting<bool, Editable> WarnMissingImages = new("WarnMissingImages", false, new());
@@ -233,6 +233,8 @@ public static class Settings {
 		public readonly string id;
 		public abstract void Set(string value);
 		public abstract string Get();
+		public abstract bool IsDefault { get; }
+		public abstract void SetToDefault();
 
 		public Setting(string id) {
 			this.id = id;
@@ -242,6 +244,8 @@ public static class Settings {
 
 	public abstract class AbstractSetting<T, E> : Setting where E : Editable {
 		private readonly List<Func<string, (bool, T)>> overrides = [];
+		public override bool IsDefault => this.DefaultValue?.Equals(this.value) ?? this.value == null;
+		public readonly T DefaultValue;
 		public T value;
 		public E editable;
 
@@ -274,12 +278,17 @@ public static class Settings {
 			return this.value!.ToString()!;
 		}
 
+		public override void SetToDefault() {
+			this.Set(this.DefaultValue!.ToString()!);
+		}
+
 		public AbstractSetting<T, E> Override(Func<string, (bool, T)> func) {
 			this.overrides.Add(func);
 			return this;
 		}
 
 		public AbstractSetting(string id, T value, E editable) : base(id) {
+			this.DefaultValue = value;
 			this.value = value;
 			this.editable = editable;
 		}
@@ -296,6 +305,7 @@ public static class Settings {
 	}
 
 	public class SubregionColorsSetting : Setting {
+		public override bool IsDefault => this.DefaultColors.SequenceEqual(this.Value);
 		public readonly Color[] DefaultColors;
 		public Color[] Value { get; private set; }
 
@@ -311,6 +321,10 @@ public static class Settings {
 		public override void Set(string value) {
 			string[] values = value.Split(',');
 			this.Value = [.. values.Select(value => Color.Parse(value.Trim(), null))];
+		}
+
+		public override void SetToDefault() {
+			this.Value = [.. this.DefaultColors];
 		}
 
 		public void ReplaceList(Color[] colors) => this.Value = colors;

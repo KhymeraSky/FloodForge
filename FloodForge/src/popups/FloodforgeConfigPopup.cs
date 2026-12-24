@@ -26,21 +26,22 @@ public class FloodforgeConfigPopup : Popup {
 		if (this.collapsed)
 			return;
 
-		float padding = 0.01f;
 		Program.gl.Enable(EnableCap.ScissorTest);
-		UI.ScissorRect(this.bounds.x0, this.bounds.y0 + padding, this.bounds.x1, this.bounds.y1 - padding - 0.05f);
+		UI.ScissorRect(this.bounds.x0, this.bounds.y0 + 0.01f, this.bounds.x1, this.bounds.y1 - 0.05f);
 
 		this.scroll += (this.targetScroll - this.scroll) * (1f - MathF.Pow(1f - Settings.PopupScrollSpeed, Program.Delta * 60f));
 
 		float y = -0.06f + this.scroll;
 		float nameWidth = Math.Min(0.6f, this.bounds.Width * 0.65f);
 
-		Rect settingRect = new(this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.01f, this.bounds.y1 + y - 0.05f);
+		Rect settingRect = new(this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.07f, this.bounds.y1 + y - 0.05f);
 		Rect squareRect;
+		UVRect resetButtonRect;
 		void GotoNextSetting() {
 			y -= 0.07f;
-			settingRect = new(this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.01f, this.bounds.y1 + y - 0.05f);
+			settingRect = new(this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.07f, this.bounds.y1 + y - 0.05f);
 			squareRect = new(settingRect.x0, settingRect.y0, settingRect.x0 + 0.05f, settingRect.y1);
+			resetButtonRect = new UVRect(this.bounds.x1 - 0.06f, settingRect.y0, this.bounds.x1 - 0.01f, settingRect.y1).AtlasUV("RotateLeft");
 			Immediate.Color(Color.White);
 		}
 
@@ -48,20 +49,30 @@ public class FloodforgeConfigPopup : Popup {
 		font.Write("NOTE: Settings can't currently be saved.", this.bounds.x0 + 0.01f, settingRect.y1, 0.03f, Font.Align.TopLeft);
 		Immediate.Color(Themes.Text);
 
+		if (UI.TextButton("set all to default", new(this.bounds.x1 - (UI.font.Measure("set all to default", 0.03f).x + 0.03f), settingRect.y0, this.bounds.x1 - 0.01f, settingRect.y1), new(align: Font.Align.MiddleCenter) { disabled = Settings.settings.Values.All(p => p.IsDefault) })) {
+			foreach (Setting setting in Settings.settings.Values)
+				setting.SetToDefault();
+		}
+
 		Rect dropdownButtonRect = new();
 
 		foreach (KeyValuePair<string, Setting> settingsKeyPair in Settings.settings) {
 			GotoNextSetting();
 			Setting thisSetting = settingsKeyPair.Value;
+			Immediate.Color(this.isDropdownOpened == false || this.openedDropdown == thisSetting ? Themes.Text : Themes.TextDisabled);
 			font.Write(thisSetting.id, this.bounds.x0 + 0.01f, settingRect.y1, 0.03f, Font.Align.TopLeft);
 			if (thisSetting is Setting<float, SliderFloatEditable> floatSlider)
 				UI.Slider(settingRect, floatSlider.editable, ref floatSlider.value, new() { disabled = this.isDropdownOpened });
-			else if (thisSetting is Setting<float, TextInputEditable> floatTextField)
-				UI.TextInput(settingRect, floatTextField.editable, new() { disabled = this.isDropdownOpened });
-			else if (thisSetting is Setting<string, TextInputEditable> textField)
-				UI.TextInput(settingRect, textField.editable, new() { disabled = this.isDropdownOpened });
+			else if (thisSetting is Setting<float, TextInputEditable> floatTextField) {
+				if (UI.TextInput(settingRect, floatTextField.editable, new() { disabled = this.isDropdownOpened }).submitted)
+					floatTextField.Set(floatTextField.editable.value);
+			}
+			else if (thisSetting is Setting<string, TextInputEditable> textField) {
+				if (UI.TextInput(settingRect, textField.editable, new() { disabled = this.isDropdownOpened }).submitted)
+					textField.Set(textField.editable.value);
+			}
 			else if (thisSetting is Setting<bool, Editable> boolToggle)
-				UI.CheckBox(squareRect, ref boolToggle.value, new() { disabled = this.isDropdownOpened });
+				UI.CheckBox(squareRect, ref boolToggle.value, new() { disabled = this.isDropdownOpened, textureColor = this.isDropdownOpened ? Themes.TextDisabled : Themes.Text });
 			else if (thisSetting is Setting<Color, Editable> colorField) {
 				if (UI.Button(settingRect))
 					PopupManager.Add(new ColorEditPopup(colorField, c => colorField.value = c));
@@ -86,6 +97,10 @@ public class FloodforgeConfigPopup : Popup {
 			}
 			else
 				font.Write($"cannot edit from popup", settingRect.x0, settingRect.y1, 0.03f, Font.Align.TopLeft);
+			bool resetDisabled = this.isDropdownOpened || thisSetting.IsDefault;
+			if (UI.TextureButton(resetButtonRect, new() { disabled = resetDisabled, textureColor = resetDisabled ? Themes.TextDisabled : Themes.Text })) {
+				thisSetting.SetToDefault();
+			}
 		}
 
 		Program.gl.Disable(EnableCap.ScissorTest);
