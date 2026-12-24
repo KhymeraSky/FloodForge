@@ -58,6 +58,7 @@ public abstract class MenuItems {
 
 		bool hoveringDropdownButton = false;
 
+		bool lastDrawnItemWasDivider = false;
 		foreach (UIItem item in this.items) {
 			float width = item.Size.x + 0.02f;
 
@@ -95,10 +96,16 @@ public abstract class MenuItems {
 			if (item is Button button1) {
 				if (this.DrawButton(button1, x, Main.screenBounds.y - 0.05f)) {
 					x += button1.useUITexture ? 0.05f : (width + 0.01f);
+					lastDrawnItemWasDivider = false;
 				}
 			}
 			else if (item is Dropdown dropdown1) {
 				bool currentDropdownIsSelected = this.selectedDropdownButton == dropdown1;
+				bool drawAny = Settings.DisabledButtonsMode != Settings.E_DisabledButtonsMode.Hide;
+				for (int i = 0; i < dropdown1.buttons.Count && drawAny == false; i++)
+					drawAny |= dropdown1.buttons[i].ButtonEnabled;
+				if (!drawAny)
+					continue;
 				UI.ButtonResponse response = UI.TextButton(item.Text, Rect.FromSize(x, Main.screenBounds.y - 0.05f, width, 0.04f), new UI.TextButtonMods { selected = this.selectedDropdownButton == item });
 				if (response.hovered) {
 					hoveringDropdownButton = true;
@@ -111,11 +118,13 @@ public abstract class MenuItems {
 				}
 
 				x += width + 0.01f;
+				lastDrawnItemWasDivider = false;
 			}
-			else if (item is Divider) {
+			else if (item is Divider && !lastDrawnItemWasDivider) {
 				Immediate.Color(Themes.Border);
-				UI.Line(new (x, this.menuBarRect.y1 - 0.01f), new (x, this.menuBarRect.y1 - 0.05f));
+				UI.Line(new(x, this.menuBarRect.y1 - 0.01f), new(x, this.menuBarRect.y1 - 0.05f));
 				x += 0.01f;
+				lastDrawnItemWasDivider = true;
 			}
 		}
 		if ((Settings.DropdownOnHover || Mouse.JustLeft) && this.selectedDropdownButton != null && !(hoveringDropdownButton || this.selectedDropdownRect.Inside(Mouse.Pos))) {
