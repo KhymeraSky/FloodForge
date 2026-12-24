@@ -7,7 +7,7 @@ public class FloodforgeConfigPopup : Popup {
 	protected float scroll;
 	protected float targetScroll;
 	protected float maxScroll;
-	protected bool enumDropdownOpened;
+	protected bool isDropdownOpened;
 	protected Setting? openedDropdown;
 
 	public FloodforgeConfigPopup() {
@@ -55,23 +55,31 @@ public class FloodforgeConfigPopup : Popup {
 			Setting thisSetting = settingsKeyPair.Value;
 			font.Write(thisSetting.id, this.bounds.x0 + 0.01f, settingRect.y1, 0.03f, Font.Align.TopLeft);
 			if (thisSetting is Setting<float, SliderFloatEditable> floatSlider)
-				UI.Slider(settingRect, floatSlider.editable, ref floatSlider.value, new() { disabled = this.enumDropdownOpened });
+				UI.Slider(settingRect, floatSlider.editable, ref floatSlider.value, new() { disabled = this.isDropdownOpened });
 			else if (thisSetting is Setting<float, TextInputEditable> floatTextField)
-				UI.TextInput(settingRect, floatTextField.editable, new() { disabled = this.enumDropdownOpened });
+				UI.TextInput(settingRect, floatTextField.editable, new() { disabled = this.isDropdownOpened });
 			else if (thisSetting is Setting<string, TextInputEditable> textField)
-				UI.TextInput(settingRect, textField.editable, new() { disabled = this.enumDropdownOpened });
+				UI.TextInput(settingRect, textField.editable, new() { disabled = this.isDropdownOpened });
 			else if (thisSetting is Setting<bool, Editable> boolToggle)
-				UI.CheckBox(squareRect, ref boolToggle.value, new() { disabled = this.enumDropdownOpened });
+				UI.CheckBox(squareRect, ref boolToggle.value, new() { disabled = this.isDropdownOpened });
 			else if (thisSetting is Setting<Color, Editable> colorField) {
-				if (UI.Button(settingRect, new()))
+				if (UI.Button(settingRect))
 					PopupManager.Add(new ColorEditPopup(colorField, c => colorField.value = c));
 				Immediate.Color(colorField);
 				UI.FillRect(new Rect(settingRect.x0 + 0.01f, settingRect.y0 + 0.01f, settingRect.x1 - 0.01f, settingRect.y1 - 0.01f));
 			}
+			else if (thisSetting is SubregionColorsSetting subregionColorsSetting) {
+				if (UI.TextButton("Click to edit", settingRect, new() { disabled = this.isDropdownOpened && this.openedDropdown != thisSetting })) {
+					this.isDropdownOpened = !this.isDropdownOpened;
+					this.openedDropdown = this.isDropdownOpened ? thisSetting : null;
+				}
+				if (this.openedDropdown == thisSetting)
+					dropdownButtonRect = settingRect;
+			}
 			else if (thisSetting.IsEnum) {
-				if (UI.TextButton(thisSetting.Get(), settingRect, new(align: Font.Align.MiddleLeft) { disabled = this.enumDropdownOpened && this.openedDropdown != thisSetting })) {
-					this.enumDropdownOpened = !this.enumDropdownOpened;
-					this.openedDropdown = this.enumDropdownOpened ? thisSetting : null;
+				if (UI.TextButton(thisSetting.Get(), settingRect, new(align: Font.Align.MiddleLeft) { disabled = this.isDropdownOpened && this.openedDropdown != thisSetting })) {
+					this.isDropdownOpened = !this.isDropdownOpened;
+					this.openedDropdown = this.isDropdownOpened ? thisSetting : null;
 				}
 				if (this.openedDropdown == thisSetting)
 					dropdownButtonRect = settingRect;
@@ -83,8 +91,9 @@ public class FloodforgeConfigPopup : Popup {
 		Program.gl.Disable(EnableCap.ScissorTest);
 
 		if (this.openedDropdown != null) {
-			string[] names = this.openedDropdown!.GetEnumType!.GetEnumNames();
-			int count = names.Length;
+			SubregionColorsSetting? subregionColorsSetting = this.openedDropdown as SubregionColorsSetting;
+			string[]? names = this.openedDropdown.IsEnum ? this.openedDropdown.GetEnumType!.GetEnumNames() : null;
+			int count = names?.Length ?? subregionColorsSetting!.Value.Length + 1;
 			float boxHeight = 0.06f * count + 0.01f;
 			Rect dropdownRect = new(dropdownButtonRect.x0, dropdownButtonRect.y0 - boxHeight - 0.01f, dropdownButtonRect.x1, dropdownButtonRect.y0 - 0.01f);
 			Immediate.Color(Themes.PopupHeader);
@@ -94,16 +103,45 @@ public class FloodforgeConfigPopup : Popup {
 			float x0 = dropdownButtonRect.x0 + 0.01f;
 			float x1 = dropdownButtonRect.x1 - 0.01f;
 			float yValue = dropdownButtonRect.y0 - 0.01f;
-			string setTo = "";
-			foreach (string name in names) {
-				if (UI.TextButton(name, new(x0, yValue - 0.06f, x1, yValue - 0.01f), new() { textColor = this.openedDropdown.Get().Equals(name) ? Themes.Text : Themes.TextDisabled }))
-					setTo = name;
-				yValue -= 0.06f;
+			if (names != null) {
+				string setTo = "";
+				foreach (string name in names) {
+					if (UI.TextButton(name, new(x0, yValue - 0.06f, x1, yValue - 0.01f), new() { textColor = this.openedDropdown.Get().Equals(name) ? Themes.Text : Themes.TextDisabled }))
+						setTo = name;
+					yValue -= 0.06f;
+				}
+				if (setTo != "") {
+					this.openedDropdown.Set(setTo);
+					this.isDropdownOpened = false;
+					this.openedDropdown = null;
+				}
 			}
-			if (setTo != "") {
-				this.openedDropdown.Set(setTo);
-				this.enumDropdownOpened = false;
-				this.openedDropdown = null;
+			else if (subregionColorsSetting != null) {
+				bool removedItem = false;
+				for (int i = 0; i < count - 1; i++) {
+					int index = i;
+					Rect buttonRect = new(x0, yValue - 0.06f, x1 - 0.06f, yValue - 0.01f);
+					if (UI.Button(buttonRect))
+						PopupManager.Add(new ColorEditPopup(subregionColorsSetting.Value[index], c => { if (index < subregionColorsSetting.Value.Length) subregionColorsSetting.Value[index] = c; }));
+					if (UI.TextureButton(new UVRect(x1 - 0.05f, yValue - 0.06f, x1, yValue - 0.01f).AtlasUV("Cross")) && !removedItem) {
+						List<Color> newList = [];
+						for (int j = 0; j < count - 1; j++) {
+							if (j != index)
+								newList.Add(subregionColorsSetting.Value[j]);
+						}
+						subregionColorsSetting.ReplaceList([.. newList]);
+						i--;
+						count--;
+						removedItem = true;
+					}
+					else {
+						Immediate.Color(subregionColorsSetting.Value[index]);
+						UI.FillRect(new Rect(buttonRect.x0 + 0.01f, buttonRect.y0 + 0.01f, buttonRect.x1 - 0.01f, buttonRect.y1 - 0.01f));
+						yValue -= 0.06f;
+					}
+				}
+				if (UI.TextButton("Add", new(x0, yValue - 0.06f, x1, yValue - 0.01f)) && !removedItem)
+					subregionColorsSetting.ReplaceList([.. subregionColorsSetting.Value, subregionColorsSetting.DefaultColors[(count - 1) % subregionColorsSetting.DefaultColors.Length]]);
 			}
 		}
 

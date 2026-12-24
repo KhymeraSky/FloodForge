@@ -296,10 +296,12 @@ public static class Settings {
 	}
 
 	public class SubregionColorsSetting : Setting {
+		public readonly Color[] DefaultColors;
 		public Color[] Value { get; private set; }
 
 		public SubregionColorsSetting(string id, Color[] colors) : base(id) {
 			this.Value = colors;
+			this.DefaultColors = [.. colors];
 		}
 
 		public override string Get() {
@@ -310,5 +312,7 @@ public static class Settings {
 			string[] values = value.Split(',');
 			this.Value = [.. values.Select(value => Color.Parse(value.Trim(), null))];
 		}
+
+		public void ReplaceList(Color[] colors) => this.Value = colors;
 	}
 }
