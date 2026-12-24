@@ -12,13 +12,10 @@ public abstract class MenuItems {
 		return this.menuBarRect.Inside(Mouse.Pos) || (this.selectedDropdownButton != null && this.selectedDropdownRect.Inside(Mouse.Pos));
 	}
 
-	private bool DrawButton(Button button, float x, float y) {
-		if (button.contextCheckCallback != null) {
-			button.buttonEnabled = button.contextCheckCallback(button);
-		}
-
-		if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide ) {
-			bool buttonDark = button.Dark || (!button.buttonEnabled && Settings.DisabledButtonsMode.value == Settings.E_DisabledButtonsMode.Grey);
+	protected virtual bool DrawButton(Button button, float x, float y) {
+		bool buttonEnabled = button.ButtonEnabled;
+		if (buttonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide ) {
+			bool buttonDark = button.Dark || (!buttonEnabled && Settings.DisabledButtonsMode.value == Settings.E_DisabledButtonsMode.Grey);
 			UI.ButtonResponse buttonResponse;
 			if (!button.useUITexture) {
 				UI.TextButtonMods mods = new UI.TextButtonMods();
@@ -33,14 +30,14 @@ public abstract class MenuItems {
 				buttonResponse = UI.TextureButton(UVRect.FromSize(x, y, 0.04f, 0.04f).AtlasUV(button.Text), mods);
 			}
 			if (buttonResponse) {
-				if (button.buttonEnabled) {
+				if (buttonEnabled) {
 					button.onClick?.Invoke(button);
 				}
 				else if (button.disabledInteractMessage != null) {
 					PopupManager.Add(new InfoPopup(button.disabledInteractMessage));
 				}
 
-				if (!button.preventClose && button.buttonEnabled) this.selectedDropdownButton = null;
+				if (!button.preventClose && buttonEnabled) this.selectedDropdownButton = null;
 			}
 			return true;
 		}
@@ -70,7 +67,7 @@ public abstract class MenuItems {
 				float maxWidth = width;
 				int activeButtonsCount = 0;
 				foreach (Button button in dropdown.buttons) {
-					if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide) {
+					if (button.ButtonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide) {
 						maxWidth = MathF.Max(maxWidth, button.Size.x + 0.02f);
 						activeButtonsCount++;
 					}
@@ -88,7 +85,7 @@ public abstract class MenuItems {
 
 				foreach (Button button in dropdown.buttons) {
 					if (this.DrawButton(button, x, y)) {
-						if (button.buttonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide ) {
+						if (button.ButtonEnabled || Settings.DisabledButtonsMode.value != Settings.E_DisabledButtonsMode.Hide ) {
 							y -= 0.05f;
 						}
 					}
@@ -160,7 +157,7 @@ public abstract class MenuItems {
 		public bool useUITexture = false;
 		public Action<Button>? onClick;
 		public Func<Button, bool>? contextCheckCallback;
-		public bool buttonEnabled = true;
+		public bool ButtonEnabled => this.contextCheckCallback == null || this.contextCheckCallback(this);
 		public string? disabledInteractMessage;
 		public virtual bool Dark => false;
 		public bool preventClose = false;
