@@ -2123,9 +2123,7 @@ public static class WorldWindow {
 						}
 					}, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
 
-					new LayerButton(0, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
-					new LayerButton(1, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
-					new LayerButton(2, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new LayerButtons(),
 
 					new Button("Timeline", button => {
 						PopupManager.Add(new VisibleTimelinePopup(
@@ -2227,6 +2225,29 @@ public static class WorldWindow {
 		}
 
 		private static Popup? tutorialPopup = null;
+
+		protected override bool DrawButton(Button button, float x, float y) {
+			if (button is LayerButtons layerButtons) {
+				foreach (LayerButton item in layerButtons.layerButtons) {
+					base.DrawButton(item, x, y);
+					x += item.Size.x + 0.03f;
+				}
+				return true;
+			}
+			return base.DrawButton(button, x, y);
+		}
+
+		private class LayerButtons : Button {
+			public LayerButton[] layerButtons;
+
+			public LayerButtons() : base("", null, button => { return WorldWindow.ValidRegionLoaded; }) {
+				this.layerButtons = [
+					new LayerButton(0, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new LayerButton(1, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true },
+					new LayerButton(2, button => { return WorldWindow.ValidRegionLoaded; }) { preventClose = true }
+				];
+			}
+		}
 
 		private class LayerButton : Button {
 			private readonly int layer;
