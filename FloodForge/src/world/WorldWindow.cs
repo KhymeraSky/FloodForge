@@ -28,7 +28,7 @@ public static class WorldWindow {
 	public static RoomColors ColorType { get; private set; } = RoomColors.None;
 	public static readonly bool[] VisibleLayers = [true, true, true];
 
-	private static readonly WorldMenuItems menuItems = new WorldMenuItems();
+	private static WorldMenuItems menuItems = null!;
 
 	public static Timeline VisibleTimeline = new();
 	public static bool setNewConnectionTimeline = false;
@@ -164,6 +164,7 @@ public static class WorldWindow {
 	}
 
 	public static void Initialize() {
+		menuItems = new WorldMenuItems();
 		Mods.Initialize();
 		RecentFiles.Initialize();
 		PersistentData.Initialize();
