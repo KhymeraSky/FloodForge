@@ -9,10 +9,12 @@ public class FloodforgeConfigPopup : Popup {
 	protected float maxScroll;
 	protected bool isDropdownOpened;
 	protected Setting? openedDropdown;
+	protected string currentTab; 
 
 	public FloodforgeConfigPopup() {
 		this.popupTitle = "Floodforge Settings - assets/settings.cfg";
 		this.bounds = Rect.FromSize(new(-0.6f, -0.5f), new(1.2f, 1f));
+		this.currentTab = Settings.categories.Keys.First();
 	}
 
 	public override void Open() {
@@ -63,17 +65,26 @@ public class FloodforgeConfigPopup : Popup {
 			Settings.LoadConfigFile(false);
 		}
 
+		GotoNextSetting();
+		float tabX0 = this.bounds.x0 + 0.01f;
+		foreach (string tab in Settings.categories.Keys) {
+			float tabButtonWidth = UI.font.Measure(tab, 0.03f).x + 0.02f;
+			if (UI.TextButton(tab, new(tabX0, settingRect.y0, tabX0 + tabButtonWidth, settingRect.y1), new(tab == this.currentTab ? Themes.Text : Themes.TextDisabled)))
+				this.currentTab = tab;
+			tabX0 += tabButtonWidth + 0.01f;
+		}
+		y += 0.01f;
+
 		Rect dropdownButtonRect = new();
 
 		bool bg = false;
-		foreach (KeyValuePair<string, Setting> settingsKeyPair in Settings.settings) {
+		foreach (Setting thisSetting in Settings.categories[this.currentTab]) {
 			bg = !bg;
 			GotoNextSetting();
 			if (bg) {
 				Immediate.Color(Color.Lerp(Themes.Popup, Themes.PopupHeader, 0.5f));
 				UI.FillRect(this.bounds.x0 + 0.01f, settingRect.y0 - 0.01f, this.bounds.x1 - 0.01f, settingRect.y1 + 0.01f);
 			}
-			Setting thisSetting = settingsKeyPair.Value;
 			bool hoveringSetting = this.isDropdownOpened == false && new Rect(this.bounds.x0 + 0.01f, settingRect.y0, this.bounds.x1 - 0.01f, settingRect.y1).Inside(Mouse.Pos);
 			bool openedDropdownIsNotThis = this.openedDropdown != thisSetting && this.isDropdownOpened;
 			Immediate.Color(hoveringSetting ? Themes.TextHighlight : openedDropdownIsNotThis ? Themes.TextDisabled : Themes.Text );

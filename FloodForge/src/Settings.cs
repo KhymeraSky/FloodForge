@@ -12,6 +12,8 @@ public static class Settings {
 
 	public static Dictionary<string, Setting> settings = [];
 
+	public static Dictionary<string, Setting[]> categories = [];
+
 	public static Setting<float, SliderFloatEditable> CameraPanSpeed = new("CameraPanSpeed", 0.4f, new(0, 1));
 	public static Setting<float, SliderFloatEditable> CameraZoomSpeed = new("CameraZoomSpeed", 0.4f, new(0, 1));
 	public static Setting<float, SliderFloatEditable> PopupScrollSpeed = new("PopupScrollSpeed", 0.4f, new(0, 1));
@@ -56,6 +58,24 @@ public static class Settings {
 	private static int loadedConfigVersion = -1; // -1 by default: is set if a cfgVersion key is present in the loaded settings.cfg file
 
 	public static void Initialize() {
+		foreach (Setting item in settings.Values) {
+			bool found = false;
+			foreach (Setting[] category in categories.Values) {
+				foreach (Setting setting in category) {
+					if (setting == item) {
+						found = true;
+						break;
+					}
+				}
+				if (found)
+					break;
+			}
+			if (!found) {
+				categories.TryAdd("Uncategorised", []);
+				categories["Uncategorised"] = [.. categories["Uncategorised"].Append(item)];
+			}
+		}
+
 		string[] lines = File.ReadAllLines(settingsPath);
 
 		foreach (string l in lines) {
