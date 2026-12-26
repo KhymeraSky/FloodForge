@@ -7,6 +7,9 @@ public class FloodforgeConfigPopup : Popup {
 	protected float scroll;
 	protected float targetScroll;
 	protected float maxScroll;
+	protected float tabScroll;
+	protected float targetTabScroll;
+	protected float maxTabScroll;
 	protected bool isDropdownOpened;
 	protected Setting? openedDropdown;
 	protected string currentTab; 
@@ -28,17 +31,54 @@ public class FloodforgeConfigPopup : Popup {
 		if (this.collapsed)
 			return;
 
-		Program.gl.Enable(EnableCap.ScissorTest);
-		UI.ScissorRect(this.bounds.x0, this.bounds.y0 + 0.01f, this.bounds.x1, this.bounds.y1 - 0.05f);
-
 		this.scroll += (this.targetScroll - this.scroll) * (1f - MathF.Pow(1f - Settings.PopupScrollSpeed, Program.Delta * 60f));
+		this.tabScroll += (this.targetTabScroll - this.tabScroll) * (1f - MathF.Pow(1f - Settings.PopupScrollSpeed, Program.Delta * 60f));
 
-		float y = -0.06f + this.scroll;
+		float buttonx1 = this.bounds.x1 - 0.01f;
+		float buttonx0 = buttonx1 - UI.font.Measure("set all to default", 0.03f).x - 0.02f;
+		if (UI.TextButton("set all to default", new(buttonx0, this.bounds.y1 - 0.11f, buttonx1, this.bounds.y1 - 0.06f), new() { disabled = Settings.settings.Values.All(p => p.IsDefault) })) {
+			foreach (Setting setting in Settings.settings.Values)
+				setting.SetToDefault();
+		}
+		buttonx1 = buttonx0 - 0.01f;
+		buttonx0 = buttonx1 - UI.font.Measure("reload from file", 0.03f).x - 0.02f;
+		bool anythingModified = Settings.settings.Values.Any(p => p.IsModified);
+		if (UI.TextButton("reload from file", new(buttonx0, this.bounds.y1 - 0.11f, buttonx1, this.bounds.y1 - 0.06f), new() { disabled = !anythingModified }))
+			Settings.LoadConfigFile(false);
+		buttonx1 = buttonx0 - 0.01f;
+		buttonx0 = buttonx1 - UI.font.Measure("save to file", 0.03f).x - 0.02f;
+		if (UI.TextButton("save to file", new(buttonx0, this.bounds.y1 - 0.11f, buttonx1, this.bounds.y1 - 0.06f), new() { disabled = !anythingModified })) {
+			Settings.SaveConfigFile();
+			Settings.LoadConfigFile(false);
+		}
+
+		Program.gl.Enable(EnableCap.ScissorTest);
+		UI.ScissorRect(this.bounds.x0 + 0.009f, this.bounds.y1 - 0.2f, this.bounds.x1 - 0.0075f, this.bounds.y1 - 0.1f);
+		float tabX0 = this.bounds.x0 + 0.01f - this.tabScroll;
+		foreach (string tab in Settings.categories.Keys) {
+			float tabButtonWidth = UI.font.Measure(tab, 0.03f).x + 0.02f;
+			if (UI.TextButton(tab, new(tabX0, this.bounds.y1 - 0.17f, tabX0 + tabButtonWidth, this.bounds.y1 - 0.12f), new(tab == this.currentTab ? Themes.Text : Themes.TextDisabled) { disabled = this.isDropdownOpened })) {
+				if (this.currentTab != tab)
+					this.targetScroll = 0f;
+				this.currentTab = tab;
+			}
+			tabX0 += tabButtonWidth + 0.01f;
+		}
+		this.maxTabScroll = tabX0 + this.tabScroll - this.bounds.x1;
+		Program.gl.Disable(EnableCap.ScissorTest);
+
+		Immediate.Color(Themes.Border);
+		UI.Line(this.bounds.x0 + 0.01f, this.bounds.y1 - 0.18f, this.bounds.x1 - 0.01f, this.bounds.y1 - 0.18f);
+
+		Program.gl.Enable(EnableCap.ScissorTest);
+		UI.ScissorRect(this.bounds.x0, this.bounds.y0 + 0.01f, this.bounds.x1, this.bounds.y1 - 0.18f);
+
+		float y = -0.19f + this.scroll;
 		float nameWidth = Math.Min(0.6f, this.bounds.Width * 0.65f);
 
 		Rect settingRect = new(this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.07f, this.bounds.y1 + y - 0.05f);
-		Rect squareRect;
-		UVRect resetButtonRect;
+		Rect squareRect = new(settingRect.x0, settingRect.y0, settingRect.x0 + 0.05f, settingRect.y1);
+		UVRect resetButtonRect = new UVRect(this.bounds.x1 - 0.06f, settingRect.y0, this.bounds.x1 - 0.01f, settingRect.y1).AtlasUV("RotateLeft");
 		void GotoNextSetting() {
 			y -= 0.07f;
 			settingRect = new(this.bounds.x0 + nameWidth + 0.03f, this.bounds.y1 + y, this.bounds.x1 - 0.07f, this.bounds.y1 + y - 0.05f);
@@ -47,40 +87,11 @@ public class FloodforgeConfigPopup : Popup {
 			Immediate.Color(Color.White);
 		}
 
-		float buttonx1 = this.bounds.x1 - 0.01f;
-		float buttonx0 = buttonx1 - UI.font.Measure("set all to default", 0.03f).x - 0.02f;
-		if (UI.TextButton("set all to default", new(buttonx0, settingRect.y0, buttonx1, settingRect.y1), new() { disabled = Settings.settings.Values.All(p => p.IsDefault) })) {
-			foreach (Setting setting in Settings.settings.Values)
-				setting.SetToDefault();
-		}
-		buttonx1 = buttonx0 - 0.01f;
-		buttonx0 = buttonx1 - UI.font.Measure("reload from file", 0.03f).x - 0.02f;
-		bool anythingModified = Settings.settings.Values.Any(p => p.IsModified);
-		if (UI.TextButton("reload from file", new(buttonx0, settingRect.y0, buttonx1, settingRect.y1), new() { disabled = !anythingModified }))
-			Settings.LoadConfigFile(false);
-		buttonx1 = buttonx0 - 0.01f;
-		buttonx0 = buttonx1 - UI.font.Measure("save to file", 0.03f).x - 0.02f;
-		if (UI.TextButton("save to file", new(buttonx0, settingRect.y0, buttonx1, settingRect.y1), new() { disabled = !anythingModified })) {
-			Settings.SaveConfigFile();
-			Settings.LoadConfigFile(false);
-		}
-
-		GotoNextSetting();
-		float tabX0 = this.bounds.x0 + 0.01f;
-		foreach (string tab in Settings.categories.Keys) {
-			float tabButtonWidth = UI.font.Measure(tab, 0.03f).x + 0.02f;
-			if (UI.TextButton(tab, new(tabX0, settingRect.y0, tabX0 + tabButtonWidth, settingRect.y1), new(tab == this.currentTab ? Themes.Text : Themes.TextDisabled)))
-				this.currentTab = tab;
-			tabX0 += tabButtonWidth + 0.01f;
-		}
-		y += 0.01f;
-
 		Rect dropdownButtonRect = new();
 
-		bool bg = false;
+		bool bg = true;
 		foreach (Setting thisSetting in Settings.categories[this.currentTab]) {
 			bg = !bg;
-			GotoNextSetting();
 			if (bg) {
 				Immediate.Color(Color.Lerp(Themes.Popup, Themes.PopupHeader, 0.5f));
 				UI.FillRect(this.bounds.x0 + 0.01f, settingRect.y0 - 0.01f, this.bounds.x1 - 0.01f, settingRect.y1 + 0.01f);
@@ -131,7 +142,10 @@ public class FloodforgeConfigPopup : Popup {
 			bool resetDisabled = this.isDropdownOpened || !thisSetting.IsModified;
 			if (UI.TextureButton(resetButtonRect, new() { disabled = resetDisabled, textureColor = resetDisabled ? Themes.TextDisabled : Themes.Text }))
 				thisSetting.SetToFileValue();
+			GotoNextSetting();
 		}
+
+		this.maxScroll = -(y - this.scroll) - this.bounds.y1;
 
 		Program.gl.Disable(EnableCap.ScissorTest);
 
@@ -189,20 +203,27 @@ public class FloodforgeConfigPopup : Popup {
 					subregionColorsSetting.ReplaceList([.. subregionColorsSetting.Value, subregionColorsSetting.DefaultColors[(count - 1) % subregionColorsSetting.DefaultColors.Length]]);
 			}
 		}
-
-		GotoNextSetting();
-		this.maxScroll = -(y - this.scroll) - this.bounds.y1;
 	}
 
 	protected void Scroll(float x, float y) {
 		if (!this.isHovered || this.collapsed) return;
 
-		this.targetScroll -= y * 0.1f;
-		this.ClampScroll();
+		if (Mouse.Pos.y < this.bounds.y1 - 0.19f) {
+			this.targetScroll -= y * 0.1f;
+			this.ClampScroll();
+		}
+		else if (Mouse.Pos.y < this.bounds.y1 - 0.12f) {
+			this.targetTabScroll -= y * 0.1f;
+			this.ClampTabScroll();
+		}
 	}
 
 	protected void ClampScroll() {
 		float trueMaxScroll = this.maxScroll + this.bounds.y0;
+		if (trueMaxScroll < 0) {
+			this.targetScroll = 0f;
+			return;
+		}
 		if (this.targetScroll >= trueMaxScroll) {
 			this.targetScroll = trueMaxScroll;
 			if (this.scroll >= trueMaxScroll - 0.03f) {
@@ -214,6 +235,26 @@ public class FloodforgeConfigPopup : Popup {
 			this.targetScroll = 0;
 			if (this.scroll < 0.03f) {
 				this.scroll = -0.03f;
+			}
+		}
+	}
+
+	protected void ClampTabScroll() {
+		if (this.maxTabScroll < 0) {
+			this.targetTabScroll = 0f;
+			return;
+		}
+		if (this.targetTabScroll >= this.maxTabScroll) {
+			this.targetTabScroll = this.maxTabScroll;
+			if (this.tabScroll >= this.maxTabScroll - 0.03f) {
+				this.tabScroll = this.maxTabScroll + 0.03f;
+			}
+		}
+
+		if (this.targetTabScroll < 0) {
+			this.targetTabScroll = 0;
+			if (this.tabScroll < 0.03f) {
+				this.tabScroll = -0.03f;
 			}
 		}
 	}

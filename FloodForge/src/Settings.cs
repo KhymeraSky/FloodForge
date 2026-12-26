@@ -58,6 +58,62 @@ public static class Settings {
 	private static int loadedConfigVersion = -1; // -1 by default: is set if a cfgVersion key is present in the loaded settings.cfg file
 
 	public static void Initialize() {
+		categories = new(){
+			{"Controls",[
+				CameraPanSpeed,
+				CameraZoomSpeed,
+				PopupScrollSpeed,
+				OriginalControls
+			]},
+			{"UI",[
+				DropdownOnHover,
+				DisabledButtonsMode,
+				RoundedUI
+			]},
+			{"World",[
+				ConnectionType,
+				ConnectionPoint,
+				WorldIconScale,
+				HideTutorial,
+				HideTutorialOnLoadWorld,
+				NoSubregionColor,
+				RoomTintStrength,
+				ConnectionOpacity,
+				SubregionColors
+			]},
+			{"Droplet",[
+				DropletAutoShortcutEntrance,
+				DropletGridVisibility,
+				DropletKeepRelativePosition
+			]},
+			{"Paths",[
+				DefaultFilePath,
+				KeepFilesystemPath,
+				RainedPath
+			]},
+			{"Export",[
+				UpdateRegionFiles,
+				UpdateRoomImagesOnExport,
+				MergeSimilarConditionsOnExport,
+				ForceExportCasing,
+				ExportPsdFiles
+			]},
+			{"Misc",[
+				WarnMissingImages,
+				DisableAprilFoolsUpdates,
+				DiscordRichPresence,
+				DisableUpdater
+			]},
+			{"DEBUG",[
+				DEBUGVisibleOutputPadding,
+				DEBUGVisiblePopupVisuals,
+				DEBUGVisibleConnectionBounds,
+				DEBUGVisibleShortcutEntranceData,
+				DEBUGRoomWireframe,
+				DEBUGLogInvalidSlopes,
+				DEBUGVerboseExportLog
+			]}
+		};
 		foreach (Setting item in settings.Values) {
 			bool found = false;
 			foreach (Setting[] category in categories.Values) {
