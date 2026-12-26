@@ -45,31 +45,51 @@ public class FloodforgeConfigPopup : Popup {
 			Immediate.Color(Color.White);
 		}
 
-		Immediate.Color(Themes.TextWarn);
-		font.Write("NOTE: Settings can't currently be saved.", this.bounds.x0 + 0.01f, settingRect.y1, 0.03f, Font.Align.TopLeft);
-		Immediate.Color(Themes.Text);
-
-		if (UI.TextButton("set all to default", new(this.bounds.x1 - (UI.font.Measure("set all to default", 0.03f).x + 0.03f), settingRect.y0, this.bounds.x1 - 0.01f, settingRect.y1), new(align: Font.Align.MiddleCenter) { disabled = Settings.settings.Values.All(p => p.IsDefault) })) {
+		float buttonx1 = this.bounds.x1 - 0.01f;
+		float buttonx0 = buttonx1 - UI.font.Measure("set all to default", 0.03f).x - 0.02f;
+		if (UI.TextButton("set all to default", new(buttonx0, settingRect.y0, buttonx1, settingRect.y1), new() { disabled = Settings.settings.Values.All(p => p.IsDefault) })) {
 			foreach (Setting setting in Settings.settings.Values)
 				setting.SetToDefault();
+		}
+		buttonx1 = buttonx0 - 0.01f;
+		buttonx0 = buttonx1 - UI.font.Measure("reload from file", 0.03f).x - 0.02f;
+		bool anythingModified = Settings.settings.Values.Any(p => p.IsModified);
+		if (UI.TextButton("reload from file", new(buttonx0, settingRect.y0, buttonx1, settingRect.y1), new() { disabled = !anythingModified }))
+			Settings.LoadConfigFile(false);
+		buttonx1 = buttonx0 - 0.01f;
+		buttonx0 = buttonx1 - UI.font.Measure("save to file", 0.03f).x - 0.02f;
+		if (UI.TextButton("save to file", new(buttonx0, settingRect.y0, buttonx1, settingRect.y1), new() { disabled = !anythingModified })) {
+			Settings.SaveConfigFile();
+			Settings.LoadConfigFile(false);
 		}
 
 		Rect dropdownButtonRect = new();
 
+		bool bg = false;
 		foreach (KeyValuePair<string, Setting> settingsKeyPair in Settings.settings) {
+			bg = !bg;
 			GotoNextSetting();
+			if (bg) {
+				Immediate.Color(Color.Lerp(Themes.Popup, Themes.PopupHeader, 0.5f));
+				UI.FillRect(this.bounds.x0 + 0.01f, settingRect.y0 - 0.01f, this.bounds.x1 - 0.01f, settingRect.y1 + 0.01f);
+			}
 			Setting thisSetting = settingsKeyPair.Value;
-			Immediate.Color(this.isDropdownOpened == false || this.openedDropdown == thisSetting ? Themes.Text : Themes.TextDisabled);
-			font.Write(thisSetting.id, this.bounds.x0 + 0.01f, settingRect.y1, 0.03f, Font.Align.TopLeft);
-			if (thisSetting is Setting<float, SliderFloatEditable> floatSlider)
-				UI.Slider(settingRect, floatSlider.editable, ref floatSlider.value, new() { disabled = this.isDropdownOpened });
+			bool hoveringSetting = this.isDropdownOpened == false && new Rect(this.bounds.x0 + 0.01f, settingRect.y0, this.bounds.x1 - 0.01f, settingRect.y1).Inside(Mouse.Pos);
+			bool openedDropdownIsNotThis = this.openedDropdown != thisSetting && this.isDropdownOpened;
+			Immediate.Color(hoveringSetting ? Themes.TextHighlight : openedDropdownIsNotThis ? Themes.TextDisabled : Themes.Text );
+			font.Write(thisSetting.id, this.bounds.x0 + 0.01f, settingRect.CenterY, 0.03f, Font.Align.MiddleLeft);
+			if (thisSetting is Setting<float, SliderFloatEditable> floatSlider) {
+				Immediate.Color(Themes.Text);
+				UI.font.Write(floatSlider.value.ToString("0.0#"), settingRect.x0, settingRect.CenterY, 0.03f, Font.Align.MiddleLeft);
+				UI.Slider(settingRect with { x0 = settingRect.x0 + 0.1f }, floatSlider.editable, ref floatSlider.value, new() { disabled = this.isDropdownOpened });
+			}
 			else if (thisSetting is Setting<float, TextInputEditable> floatTextField) {
 				if (UI.TextInput(settingRect, floatTextField.editable, new() { disabled = this.isDropdownOpened }).submitted)
-					floatTextField.Set(floatTextField.editable.value);
+					floatTextField.Set(floatTextField.editable.value, false);
 			}
 			else if (thisSetting is Setting<string, TextInputEditable> textField) {
 				if (UI.TextInput(settingRect, textField.editable, new() { disabled = this.isDropdownOpened }).submitted)
-					textField.Set(textField.editable.value);
+					textField.Set(textField.editable.value, false);
 			}
 			else if (thisSetting is Setting<bool, Editable> boolToggle)
 				UI.CheckBox(squareRect, ref boolToggle.value, new() { disabled = this.isDropdownOpened, textureColor = this.isDropdownOpened ? Themes.TextDisabled : Themes.Text });
@@ -97,10 +117,9 @@ public class FloodforgeConfigPopup : Popup {
 			}
 			else
 				font.Write($"cannot edit from popup", settingRect.x0, settingRect.y1, 0.03f, Font.Align.TopLeft);
-			bool resetDisabled = this.isDropdownOpened || thisSetting.IsDefault;
-			if (UI.TextureButton(resetButtonRect, new() { disabled = resetDisabled, textureColor = resetDisabled ? Themes.TextDisabled : Themes.Text })) {
-				thisSetting.SetToDefault();
-			}
+			bool resetDisabled = this.isDropdownOpened || !thisSetting.IsModified;
+			if (UI.TextureButton(resetButtonRect, new() { disabled = resetDisabled, textureColor = resetDisabled ? Themes.TextDisabled : Themes.Text }))
+				thisSetting.SetToFileValue();
 		}
 
 		Program.gl.Disable(EnableCap.ScissorTest);
@@ -126,7 +145,7 @@ public class FloodforgeConfigPopup : Popup {
 					yValue -= 0.06f;
 				}
 				if (setTo != "") {
-					this.openedDropdown.Set(setTo);
+					this.openedDropdown.Set(setTo, false);
 					this.isDropdownOpened = false;
 					this.openedDropdown = null;
 				}
@@ -187,6 +206,8 @@ public class FloodforgeConfigPopup : Popup {
 			}
 		}
 	}
+
+	public override void Accept() {} // prevent pressing Enter from closing the popup.
 
 	public override void Close() {
 		Main.Scroll -= this.Scroll;
